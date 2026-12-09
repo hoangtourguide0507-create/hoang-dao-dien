@@ -21,7 +21,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:110px}
 button,input,select{font:inherit;color:inherit}
 .btn{min-height:44px;padding:0 14px;border:1px solid var(--rule);border-radius:10px;background:var(--paper);cursor:pointer;font-size:15px;font-weight:500;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
-.btn:hover{border-color:var(--mute)}.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn.stop{background:var(--red);color:#fff;border-color:var(--red)}
+.btn:hover{border-color:var(--mute)}a.btn{text-decoration:none;color:inherit}.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn.stop{background:var(--red);color:#fff;border-color:var(--red)}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 [hidden]{display:none!important}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -398,7 +398,7 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
 
 <dialog id="shareDlg">
   <h2>Chia sẻ cho khách xem và nghe thử</h2>
-  <p class="sub">Tạo một file .html gồm kịch bản và các đoạn nhạc đã cắt. Gửi qua Zalo, email hoặc Google Drive; khách mở bằng trình duyệt, không cần cài đặt hay đăng nhập.</p>
+  <p class="sub">Tạo link gửi khách qua Zalo hoặc email: khách bấm là xem kịch bản và nghe các đoạn nhạc đã cắt, trên điện thoại hay máy tính đều được.</p>
   <div id="shOpts">
     <label>Tiêu đề<input class="fld" id="shTitle" maxlength="120"></label>
     <label>Lời nhắn cho khách (không bắt buộc)<textarea class="fld" id="shNote" rows="3" placeholder="Ví dụ: Anh chị nghe thử và góp ý giúp em trước thứ Sáu nhé."></textarea></label>
@@ -406,9 +406,25 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
     <label class="bopt"><input type="checkbox" id="shCols"><span>Kèm các cột riêng (Ánh sáng, Phụ trách…)</span></label>
     <label class="bopt"><input type="checkbox" id="shEmpty" checked><span>Kèm cả các dòng chưa có nhạc (để khách thấy toàn bộ chương trình)</span></label>
     <label class="bopt"><input type="checkbox" id="shZip" checked><span>Nén nhạc cho nhẹ (MP3 128kbps, đủ để nghe thử)</span></label>
+    <label>Link tự hết hạn sau<select class="fld" id="shDays"><option value="14">14 ngày</option><option value="30">30 ngày</option><option value="60" selected>60 ngày</option><option value="180">6 tháng</option><option value="365">1 năm</option></select></label>
+  </div>
+  <div id="shRes" hidden>
+    <label>Link gửi khách<input class="fld" id="shLink" readonly></label>
+    <div class="trb"><button type="button" class="btn pri" id="shCopy">Chép link</button><a class="btn" id="shOpen" target="_blank" rel="noopener">Mở thử</a><button type="button" class="lnk" id="shManage2">Quản lý các link</button></div>
   </div>
   <div id="shProg" hidden><div class="prog"><i id="shBar"></i></div><p class="hint" id="shTxt"></p></div>
-  <div class="drow"><button type="button" class="btn" id="shCancel">Huỷ</button><button type="button" class="btn pri" id="shGo">Tạo file chia sẻ</button></div>
+  <div class="drow"><button type="button" class="lnk sdel" id="shManage">Cài đặt và quản lý link</button><button type="button" class="btn" id="shCancel">Huỷ</button><button type="button" class="btn" id="shFile">Tải file về</button><button type="button" class="btn pri" id="shGo">Tạo link chia sẻ</button></div>
+</dialog>
+
+<dialog id="linkDlg">
+  <h2>Link chia sẻ cho khách</h2>
+  <p class="sub">Link được lưu trên tài khoản Cloudflare của bạn (miễn phí). Chỉ cần cài đặt một lần, xem hướng dẫn từng bước <a href="https://github.com/hoangtourguide0507-create/hoang-dao-dien#link-chia-s%E1%BA%BB-cho-kh%C3%A1ch" target="_blank" rel="noopener">tại đây</a>.</p>
+  <label>Địa chỉ máy chủ (Worker)<input class="fld" id="lkUrl" type="url" placeholder="https://socue-share.ten-ban.workers.dev"></label>
+  <label>Mã bí mật<input class="fld" id="lkKey" autocomplete="off" spellcheck="false"></label>
+  <div class="trb"><button type="button" class="btn" id="lkGen">Tạo mã ngẫu nhiên</button><button type="button" class="btn" id="lkCopyKey">Chép mã</button><button type="button" class="btn pri" id="lkTest">Lưu và kiểm tra</button></div>
+  <p class="hint" id="lkMsg"></p>
+  <div id="lkListWrap" hidden><h3 style="font-size:15px;margin:14px 0 6px">Các link đã tạo</h3><div class="plist" id="lkList"></div></div>
+  <div class="drow"><button type="button" class="btn" data-close>Đóng</button></div>
 </dialog>
 
 <dialog id="albDlg">
@@ -1397,53 +1413,108 @@ ${body}
 let shareJob=null;
 function openShare(){
   $('#shTitle').value=cur.title;$('#shNote').value=LS.get('shNote','');
-  $('#shOpts').hidden=false;$('#shProg').hidden=true;$('#shGo').hidden=false;$('#shGo').disabled=false;$('#shCancel').textContent='Huỷ';
+  $('#shOpts').hidden=false;$('#shProg').hidden=true;$('#shBar').parentElement.hidden=false;$('#shBar').style.width='0';$('#shRes').hidden=true;$('#shGo').hidden=$('#shFile').hidden=false;$('#shCancel').textContent='Huỷ';
   $('#shareDlg').showModal();
 }
 $('#shareBtn').onclick=openShare;$('#shareBtn2').onclick=openShare;
 $('#shCancel').onclick=()=>{if(shareJob){shareJob.cancel=true;$('#shTxt').textContent='Đang dừng…'}else $('#shareDlg').close()};
 $('#shareDlg').addEventListener('cancel',e=>{if(shareJob)e.preventDefault()});
-$('#shGo').onclick=async()=>{
-  if(shareJob)return;const J={cancel:false};shareJob=J;
+async function buildShare(J){
   const withScript=$('#shScript').checked,withCols=$('#shCols').checked,withEmpty=$('#shEmpty').checked,zip=$('#shZip').checked;
   LS.set('shNote',$('#shNote').value);
-  $('#shOpts').hidden=true;$('#shProg').hidden=false;$('#shGo').hidden=true;$('#shCancel').textContent='Dừng';
   const txt=m=>{$('#shTxt').textContent=m};
   let lame=null;if(zip){txt('Đang chuẩn bị bộ nén nhạc…');try{lame=await loadLame()}catch{txt('Không tải được bộ nén, nhạc sẽ giữ định dạng gốc.');await new Promise(r=>setTimeout(r,800))}}
   const cols=withCols?(cur.cols||[]).filter(c=>!c.hidden):[];
-  const all=cur.rows.flatMap(r=>r.tracks),total=all.length;let done=0,size=0,skipped=0;
+  const total=cur.rows.reduce((a,r)=>a+r.tracks.length,0);let done=0,skipped=0;
   const cache=new Map(),rows=[];
-  try{
-    for(const r of cur.rows){
+  for(const r of cur.rows){
+    if(J.cancel)throw new Error('cancel');
+    if(r.type==='sec'){rows.push({sec:true,content:r.content});continue}
+    if(!r.tracks.length&&!withEmpty)continue;
+    const tracks=[];
+    for(const t of r.tracks){
       if(J.cancel)throw new Error('cancel');
-      if(r.type==='sec'){rows.push({sec:true,content:r.content});continue}
-      if(!r.tracks.length&&!withEmpty)continue;
-      const tracks=[];
-      for(const t of r.tracks){
-        if(J.cancel)throw new Error('cancel');
-        txt(`Đang xử lý nhạc ${done+1}/${total}: ${t.name}`);$('#shBar').style.width=(done/Math.max(1,total)*100)+'%';
-        let src=null,href=null;
-        if(t.kind==='file'){
-          const k=[t.key,t.in||0,t.out||0,t.fin||0,t.endFade||0,t.vol??100].join('|');
-          if(!cache.has(k)){const b=await DB.getA(t.key);if(b){const c=await clipAudio(t,b,lame);size+=c.size;cache.set(k,await toDataURL(c))}else cache.set(k,null)}
-          src=cache.get(k);if(!src)skipped++;
-        }else{href=t.url||t.src||(t.vid?'https://youtu.be/'+t.vid:null);skipped++}
-        tracks.push({name:t.name,dur:segLen(t),src,href});done++;
-      }
-      rows.push({time:r.time,content:r.content,script:withScript?r.script:'',xs:cols.map(c=>({name:c.name,val:(r.x||{})[c.id]||''})).filter(x=>x.val),tracks});
+      txt(`Đang xử lý nhạc ${done+1}/${total}: ${t.name}`);$('#shBar').style.width=(done/Math.max(1,total)*90)+'%';
+      let src=null,href=null;
+      if(t.kind==='file'){
+        const k=[t.key,t.in||0,t.out||0,t.fin||0,t.endFade||0,t.vol??100].join('|');
+        if(!cache.has(k)){const b=await DB.getA(t.key);if(b){const c=await clipAudio(t,b,lame);cache.set(k,await toDataURL(c))}else cache.set(k,null)}
+        src=cache.get(k);if(!src)skipped++;
+      }else{href=t.url||t.src||(t.vid?'https://youtu.be/'+t.vid:null);skipped++}
+      tracks.push({name:t.name,dur:segLen(t),src,href});done++;
     }
-    $('#shBar').style.width='100%';txt('Đang đóng gói file…');await yieldUI();
-    const html=viewerHTML({title:$('#shTitle').value.trim()||cur.title,note:$('#shNote').value.trim(),rows,nMoments:rows.filter(r=>!r.sec).length,nTracks:total-skipped});
-    const blob=new Blob([html],{type:'text/html'});
-    const fn=(($('#shTitle').value.trim()||cur.title||'Kich ban')+' - nghe thu').replace(/[\\/:*?"<>|&#'·]/g,' ').replace(/\s+/g,' ').trim().slice(0,90)+'.html';
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-    txt(`Đã tạo “${fn}” (${gb(blob.size)}).${skipped?` ${skipped} bài dạng link hoặc thiếu file không được kèm.`:''} Nếu không thấy file tải về, hãy mở app từ trang GitHub Pages.`);
-    $('#shCancel').textContent='Đóng';
-  }catch(err){
-    txt(err&&err.message==='cancel'?'Đã dừng.':'Có lỗi khi tạo file: '+(err&&err.message||err));$('#shCancel').textContent='Đóng';
+    rows.push({time:r.time,content:r.content,script:withScript?r.script:'',xs:cols.map(c=>({name:c.name,val:(r.x||{})[c.id]||''})).filter(x=>x.val),tracks});
   }
-  shareJob=null;
+  txt('Đang đóng gói…');await yieldUI();
+  const title=$('#shTitle').value.trim()||cur.title;
+  const html=viewerHTML({title,note:$('#shNote').value.trim(),rows,nMoments:rows.filter(r=>!r.sec).length,nTracks:total-skipped});
+  const fn=(title+' - nghe thu').replace(/[\\/:*?"<>|&#'·]/g,' ').replace(/\s+/g,' ').trim().slice(0,90)+'.html';
+  return{blob:new Blob([html],{type:'text/html'}),fn,title,skipped};
+}
+const linkCfg=()=>({url:(LS.get('shareUrl','')||'').replace(/\/+$/,''),key:LS.get('shareKey','')});
+function upload(cfg,blob,title,days){return new Promise((res,rej)=>{
+  const x=new XMLHttpRequest();x.open('POST',cfg.url+'/api/share?days='+days);
+  x.setRequestHeader('Authorization','Bearer '+cfg.key);x.setRequestHeader('Content-Type','text/html');x.setRequestHeader('X-Title',encodeURIComponent(title));
+  x.upload.onprogress=e=>{if(e.lengthComputable){$('#shBar').style.width=(90+e.loaded/e.total*10)+'%';$('#shTxt').textContent=`Đang tải lên ${gb(e.loaded)} / ${gb(e.total)}…`}};
+  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch{}x.status<300&&j.url?res(j):rej(new Error(j.error||('Máy chủ trả lỗi '+x.status)))};
+  x.onerror=()=>rej(new Error('Không kết nối được máy chủ link. Kiểm tra mạng và địa chỉ máy chủ.'));x.send(blob);
+})}
+async function runShare(mode){
+  if(shareJob)return;
+  const cfg=linkCfg();
+  if(mode==='link'&&(!cfg.url||!cfg.key)){openLinkSetup('Cần cài đặt máy chủ link một lần trước khi tạo link.');return}
+  const J={cancel:false};shareJob=J;
+  $('#shOpts').hidden=true;$('#shProg').hidden=false;$('#shRes').hidden=true;$('#shGo').hidden=$('#shFile').hidden=true;$('#shCancel').textContent='Dừng';
+  const txt=m=>{$('#shTxt').textContent=m};
+  try{
+    const {blob,fn,title,skipped}=await buildShare(J);
+    const note=skipped?` ${skipped} bài dạng link hoặc thiếu file không được kèm.`:'';
+    if(mode==='file'){
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+      $('#shBar').style.width='100%';txt(`Đã tạo “${fn}” (${gb(blob.size)}).${note} Nếu không thấy file tải về, hãy mở app từ trang GitHub Pages.`);
+    }else{
+      if(blob.size>24*1024*1024)throw new Error(`Trang nặng ${gb(blob.size)}, vượt giới hạn 24 MB. Hãy bật nén nhạc hoặc cắt các đoạn nhạc ngắn hơn.`);
+      const days=+$('#shDays').value;const r=await upload(cfg,blob,title,days);
+      $('#shBar').parentElement.hidden=true;$('#shRes').hidden=false;$('#shLink').value=r.url;$('#shOpen').href=r.url;
+      txt(`Đã tạo link (${gb(blob.size)}), tự hết hạn sau ${days} ngày.${note}`);
+      try{await navigator.clipboard.writeText(r.url);toast('Đã chép link, dán vào Zalo để gửi khách')}catch{}
+    }
+  }catch(err){txt(err&&err.message==='cancel'?'Đã dừng.':'Chưa xong: '+(err&&err.message||err))}
+  $('#shCancel').textContent='Đóng';shareJob=null;
+}
+$('#shGo').onclick=()=>runShare('link');
+$('#shFile').onclick=()=>runShare('file');
+$('#shCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#shLink').value);toast('Đã chép link')}catch{$('#shLink').select();toast('Bấm ⌘ + C để chép')}};
+/* link server settings & list */
+function openLinkSetup(msg){
+  const c=linkCfg();$('#lkUrl').value=c.url;$('#lkKey').value=c.key;$('#lkMsg').textContent=msg||'';
+  $('#lkListWrap').hidden=true;$('#linkDlg').showModal();if(c.url&&c.key)loadLinks();
+}
+$('#shManage').onclick=()=>openLinkSetup();$('#shManage2').onclick=()=>openLinkSetup();
+$('#lkGen').onclick=()=>{const a=crypto.getRandomValues(new Uint8Array(24));$('#lkKey').value=Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');$('#lkMsg').textContent='Đã tạo mã. Bấm “Chép mã” rồi dán vào Cloudflare (mục Secret tên SHARE_KEY).'};
+$('#lkCopyKey').onclick=async()=>{try{await navigator.clipboard.writeText($('#lkKey').value);toast('Đã chép mã bí mật')}catch{$('#lkKey').select()}};
+async function api(path,opt={}){const c=linkCfg();const r=await fetch(c.url+path,{...opt,headers:{Authorization:'Bearer '+c.key,...(opt.headers||{})}});let j={};try{j=await r.json()}catch{}if(!r.ok)throw new Error(j.error||('Lỗi '+r.status));return j}
+async function loadLinks(){
+  try{
+    const j=await api('/api/list');$('#lkListWrap').hidden=false;
+    const fd=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()};
+    $('#lkList').innerHTML=j.shares.map(x=>`<div class="prow" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="pn">${esc(x.title||x.id)}</div><div class="pm">${x.created?'Tạo '+fd(x.created):''}${x.expiration?' · hết hạn '+fd(x.expiration*1000):''}${x.bytes?' · '+gb(x.bytes):''}</div></div><div class="trb" style="flex-wrap:nowrap"><button type="button" class="btn padd" data-lcopy="${esc(x.url)}">Chép</button><a class="btn padd" href="${esc(x.url)}" target="_blank" rel="noopener">Mở</a><button type="button" class="btn padd" data-ldel="${esc(x.id)}" style="color:var(--red)">Xoá</button></div></div>`).join('')||'<p class="hint" style="padding:12px">Chưa có link nào.</p>';
+  }catch(e){$('#lkMsg').textContent='Chưa kết nối được: '+e.message}
+}
+$('#lkTest').onclick=async()=>{
+  const u=$('#lkUrl').value.trim().replace(/\/+$/,''),k=$('#lkKey').value.trim();
+  if(!/^https:\/\//.test(u)){$('#lkMsg').textContent='Địa chỉ máy chủ phải bắt đầu bằng https://';return}
+  if(k.length<16){$('#lkMsg').textContent='Mã bí mật cần ít nhất 16 ký tự. Bấm “Tạo mã ngẫu nhiên”.';return}
+  LS.set('shareUrl',u);LS.set('shareKey',k);$('#lkMsg').textContent='Đang kiểm tra…';
+  try{await api('/api/list');$('#lkMsg').textContent='Kết nối thành công. Giờ bạn tạo được link chia sẻ.';loadLinks()}
+  catch(e){$('#lkMsg').textContent='Chưa kết nối được: '+e.message+(/401|mã/i.test(e.message)?' (mã trong app phải giống hệt SHARE_KEY trên Cloudflare)':'')}
 };
+$('#lkList').addEventListener('click',async e=>{
+  const c=e.target.closest('[data-lcopy]');if(c){try{await navigator.clipboard.writeText(c.dataset.lcopy);toast('Đã chép link')}catch{}return}
+  const d=e.target.closest('[data-ldel]');if(!d)return;
+  if(!await ask('Xoá link này?','Khách sẽ không mở được link nữa. Không hoàn tác được.','Xoá link'))return;
+  try{await api('/api/share/'+d.dataset.ldel,{method:'DELETE'});toast('Đã xoá link');loadLinks()}catch(err){toast('Không xoá được: '+err.message)}
+});
 
 /* ---------- export to Excel ---------- */
 $('#expXls').onclick=async()=>{

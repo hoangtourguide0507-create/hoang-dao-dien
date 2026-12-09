@@ -12,12 +12,25 @@ Một trang HTML duy nhất (`index.html`), không cần cài đặt hay build.
 - Nhập hàng loạt: chọn hoặc kéo thả cả thư mục vài trăm bài, mỗi thư mục con thành một nhóm, tự bỏ bài trùng, hiện dung lượng còn trống
 - Cắt đoạn không phá file gốc: sóng nhạc, kéo vạch Đầu/Cuối, nghe và bấm "Đặt đầu/cuối tại đây", bỏ khoảng lặng, fade cuối đoạn
 - Tuỳ chỉnh từng bài: tên, âm lượng, to ngay từ đầu hoặc fade vào, tắt ngay hoặc fade ra khi dừng, lặp lại, phát chồng
-- Chia sẻ cho khách: xuất một file .html gồm kịch bản và các đoạn nhạc đã cắt (nén MP3), khách mở bằng trình duyệt để xem và nghe thử
+- Chia sẻ cho khách bằng link (Cloudflare Worker, xem mục bên dưới) hoặc xuất một file .html gồm kịch bản và các đoạn nhạc đã cắt (nén MP3), khách mở bằng trình duyệt để xem và nghe thử
 - Giao diện Sáng / Tối / Tự động (theo máy), mặc định Sáng
 - Nhiều show, tự lưu, chế độ "Khoá sửa" khi chạy show
 
 ## Đưa lên web
 Settings → Pages → Source: *Deploy from a branch* → Branch: `main` / `(root)` → Save.
+
+## Link chia sẻ cho khách
+
+App tải trang nghe thử lên máy chủ nhỏ trên tài khoản Cloudflare của bạn (gói miễn phí), rồi trả về link để gửi khách. Chỉ cài đặt **một lần**:
+
+1. **Tạo nơi lưu (KV):** đăng nhập dash.cloudflare.com → menu **Storage & Databases** → **KV** → **Create** → đặt tên `socue-shares` → Create.
+2. **Tạo Worker:** menu **Workers & Pages** → **Create** → chọn **Worker** (mẫu Hello World) → đặt tên `socue-share` → **Deploy**.
+3. **Dán code:** trong Worker vừa tạo bấm **Edit code** → xoá hết code mẫu → mở file [`worker/socue-share.js`](worker/socue-share.js) trong repo này, bấm nút sao chép (Copy raw file) → dán vào → **Deploy**.
+4. **Gắn nơi lưu:** trong Worker → **Settings** → **Bindings** → **Add** → **KV namespace** → Variable name: `SHARES` → chọn `socue-shares` → Save/Deploy.
+5. **Tạo mã bí mật:** mở app → **Chia sẻ** → **Cài đặt và quản lý link** → bấm **Tạo mã ngẫu nhiên** → **Chép mã**. Trong Cloudflare: Worker → **Settings** → **Variables and Secrets** → **Add** → Type: **Secret**, Name: `SHARE_KEY`, Value: dán mã → Save/Deploy.
+6. **Kết nối app:** chép địa chỉ Worker (dạng `https://socue-share.<tên>.workers.dev`) dán vào ô **Địa chỉ máy chủ** trong app → **Lưu và kiểm tra**. Thấy "Kết nối thành công" là xong.
+
+Từ đó: **Chia sẻ** → **Tạo link chia sẻ** → link được chép sẵn, dán vào Zalo gửi khách. Link tự hết hạn theo số ngày bạn chọn; xoá sớm trong **Cài đặt và quản lý link**. Mỗi trang tối đa 24 MB.
 
 ## Thư viện dùng kèm
 - `vendor/lame.min.js`: [lamejs](https://github.com/zhuker/lamejs), bộ mã hoá MP3 dựa trên LAME (lame.sourceforge.net), giấy phép LGPL — xem `vendor/LICENSE-lamejs.txt`.
