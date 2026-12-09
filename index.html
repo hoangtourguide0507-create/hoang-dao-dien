@@ -110,7 +110,7 @@ td.s .ed{font-size:15px}
 .ed.clamp:focus{display:block}
 .more{border:0;background:none;color:var(--mute);font-size:13px;padding:4px 0 0;cursor:pointer;text-decoration:underline;min-height:30px}
 .noscript .s{display:none}
-tr.now td{background:var(--redbg)}
+tr.onair td{background:var(--redbg)}
 .trks{display:flex;flex-direction:column;gap:6px}
 .trk{display:flex;gap:4px}
 .play{flex:1;position:relative;overflow:hidden;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:50px;padding:6px 10px 6px 7px;border:1px solid var(--rule);border-radius:10px;background:var(--paper);cursor:pointer;text-align:left}
@@ -774,7 +774,7 @@ function paint(){
     b.querySelector('.ic').innerHTML=on?ICON.stop:ICON.play;
     if(!on){b.style.removeProperty('--p');const d=+b.dataset.d;b.querySelector('.du').textContent=d?fmt(d):''}
   });
-  document.querySelectorAll('#rows tr').forEach(tr=>tr.classList.toggle('now',!!tr.querySelector('.play.on')));
+  document.querySelectorAll('#rows tr').forEach(tr=>tr.classList.toggle('onair',!!tr.querySelector('.play.on')));
   const names=[playing&&playing.t.name,...[...layers.values()].map(l=>l.t.name)].filter(Boolean);
   $('#now').hidden=!names.length;
   $('#nowName').textContent=names.join(' + ');
