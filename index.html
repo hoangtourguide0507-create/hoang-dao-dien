@@ -198,12 +198,27 @@ td.m.drop{outline:2px dashed var(--red);outline-offset:-5px}
 .srcl li:last-child{border-bottom:0}
 .srcl a{font-weight:600;color:var(--ink)}
 .srcl span{display:block;color:var(--mute)}
+.ltabs button{font-size:13px}
+.ochips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.ochip{border:1px solid var(--rule);background:var(--paper);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:34px;text-align:left}
+.ochip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.oform{display:flex;gap:8px;margin:0 0 8px}
+.oform .fld{margin:0}
+.orow{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.oname{font-size:14px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
+.oname small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.osave{min-height:36px!important;font-size:13px!important;padding:0 10px!important}
+.osave[disabled]{opacity:.55;cursor:default}
+.ofoot{padding:10px 12px;border:1px solid var(--rule);border-radius:12px;background:var(--soft);margin:4px 0 8px}
+.ofoot .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.ofoot select{min-height:40px;margin:0;flex:1;min-width:150px}
+.omsg{font-size:14px;color:var(--mute);padding:14px 0}
 @media(min-width:1360px){body.libopen{padding-right:440px}body.libopen .now{right:440px}}
 </style>
 <aside class="lib" id="lib" hidden aria-label="Kho nhạc sân khấu">
   <div class="lhead"><h2>Kho nhạc sân khấu</h2><button class="x" id="libClose" aria-label="Đóng kho nhạc">×</button></div>
   <p class="lsub">Bấm tên bài để phát ra show; bấm tai nghe để nghe thử, tua thoải mái. Thả tim hoặc lưu vào album theo mood.</p>
-  <div class="ltabs" role="tablist"><button type="button" data-ltab="cat">Theo tình huống</button><button type="button" data-ltab="alb" id="ltabAlb">Album &amp; yêu thích</button></div>
+  <div class="ltabs" role="tablist"><button type="button" data-ltab="cat">Tình huống</button><button type="button" data-ltab="alb" id="ltabAlb">Album</button><button type="button" data-ltab="onl">Nhạc miễn phí</button></div>
   <div class="lsearch"><input class="fld" id="libQ" type="search" placeholder="Tìm bài hoặc nhóm…" aria-label="Tìm trong kho nhạc"></div>
   <div class="lbody" id="libList"></div>
   <div class="lpv edit-only" id="lpv" hidden>
@@ -637,7 +652,9 @@ let libTab=LS.get('libTab','cat');
 function renderLib(){
   if($('#lib').hidden)return;
   document.querySelectorAll('[data-ltab]').forEach(b=>{b.classList.toggle('on',b.dataset.ltab===libTab);b.setAttribute('aria-selected',b.dataset.ltab===libTab)});
-  const nf=(lib.alb.fav||[]).length;$('#ltabAlb').textContent='Album & yêu thích'+(nf?' · '+nf+' ♥':'');
+  const nf=(lib.alb.fav||[]).length;$('#ltabAlb').textContent='Album'+(nf?' · '+nf+' ♥':'');
+  $('#libQ').closest('.lsearch').hidden=libTab==='onl';
+  if(libTab==='onl'){renderOnline();return}
   const q=$('#libQ').value.trim().toLowerCase();
   if(libTab==='alb'){renderAlbums(q);return}
   storeLine();
@@ -999,6 +1016,95 @@ $('#bGo').onclick=async()=>{
   toast(quota?`Bộ nhớ đầy: đã thêm ${ok} bài, dừng lại`:`Đã thêm ${ok} bài vào kho${skip?', bỏ qua '+skip+' bài trùng':''}${fail?', lỗi '+fail+' file':''}`);
 };
 
+/* ---------- free online library (Wikimedia Commons) ---------- */
+const OPRE=[
+  {id:'quartet',name:'Tứ tấu, thính phòng',q:'musopen (quartet OR quintet OR trio)',cat:'chamber'},
+  {id:'piano',name:'Piano cổ điển',q:'musopen piano',cat:'chamber'},
+  {id:'strings',name:'Violin, cello',q:'musopen (violin OR cello)',cat:'chamber'},
+  {id:'waltz',name:'Valse, nhạc khiêu vũ',q:'musopen (waltz OR valse OR minuet)',cat:'bgm'},
+  {id:'baroque',name:'Bach, Vivaldi, Handel',q:'musopen (Bach OR Vivaldi OR Handel)',cat:'chamber'},
+  {id:'romantic',name:'Chopin, Schubert, Mozart',q:'musopen (Chopin OR Schubert OR Mozart)',cat:'chamber'},
+  {id:'epic',name:'Giao hưởng hùng tráng',q:'musopen (symphony OR overture)',cat:'vip'},
+  {id:'wedding',name:'Nhạc cưới cổ điển',q:'"wedding march" OR "bridal chorus" OR "Canon in D"',cat:'wedding'},
+  {id:'band',name:'Kèn đồng, hành khúc',q:'"Marine Band" march',cat:'open'}
+];
+let onl={pre:null,q:'',items:[],offset:0,more:false,loading:false,err:'',pdOnly:LS.get('pdOnly',true),cat:'chamber',bulk:null};
+const cleanName=t=>t.replace(/^File:/,'').replace(/\.(ogg|oga|flac|wav|mp3|opus|webm)$/i,'').replace(/_/g,' ').trim();
+const isPD=l=>/public domain|cc0|^pd|pdm/i.test(l||'');
+const strip=h=>{const d=document.createElement('div');d.innerHTML=h||'';return d.textContent.trim()};
+function pickSrc(v){
+  const d=v.derivatives||[];
+  const mp3=d.find(x=>/audio\/mpeg/.test(x.type||''));if(mp3)return{src:mp3.src,fmt:'mp3'};
+  const ogg=d.find(x=>/audio\//.test(x.type||'')&&x.transcodekey);if(ogg)return{src:ogg.src,fmt:'ogg'};
+  if(/^audio\//.test(v.mime||'')||/ogg/.test(v.mime||''))return v.size&&v.size>60e6?null:{src:v.url,fmt:(v.url.split('.').pop()||'').toLowerCase()};
+  return null;
+}
+async function onlSearch(more){
+  if(onl.loading)return;
+  if(!more){onl.items=[];onl.offset=0;onl.more=false;onl.err=''}
+  onl.loading=true;renderOnline();
+  const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search&gsrnamespace=6&gsrlimit=40'
+    +'&gsroffset='+onl.offset+'&gsrsearch='+encodeURIComponent(onl.q+' filetype:audio')
+    +'&prop=videoinfo&viprop=url|size|mime|derivatives|extmetadata&viextmetadatafilter=LicenseShortName|Artist';
+  try{
+    const r=await fetch(u);if(!r.ok)throw new Error('http');
+    const j=await r.json();
+    const pages=((j.query&&j.query.pages)||[]).slice().sort((a,b)=>(a.index||0)-(b.index||0));
+    const have=new Set();for(const k in lib.tracks)for(const t of lib.tracks[k])if(t.cm)have.add(t.cm);
+    for(const pg of pages){
+      const v=(pg.videoinfo||pg.imageinfo||[])[0];if(!v)continue;
+      const s=pickSrc(v);if(!s)continue;
+      const em=v.extmetadata||{},lic=strip(em.LicenseShortName&&em.LicenseShortName.value)||'?';
+      if(onl.items.some(x=>x.cm===pg.pageid))continue;
+      onl.items.push({cm:pg.pageid,id:'cm-'+pg.pageid,kind:'url',name:cleanName(pg.title),src:s.src,fmt:s.fmt,lic,pd:isPD(lic),artist:strip(em.Artist&&em.Artist.value).slice(0,60),page:v.descriptionurl||('https://commons.wikimedia.org/wiki/'+encodeURIComponent(pg.title)),size:v.size||0,saved:have.has(pg.pageid),dur:0});
+    }
+    onl.more=!!(j.continue&&j.continue.gsroffset!=null);onl.offset=onl.more?j.continue.gsroffset:onl.offset;
+  }catch(e){onl.err='Không kết nối được kho Wikimedia Commons. Tính năng này cần mạng và cần mở app từ trang web riêng (GitHub Pages), không chạy trong bản xem thử trên Claude.'}
+  onl.loading=false;renderOnline();
+}
+const onlTrack=id=>onl.items.find(x=>x.id===id)||null;
+function onlVisible(){return onl.items.filter(x=>!onl.pdOnly||x.pd)}
+function renderOnline(){
+  if($('#lib').hidden||libTab!=='onl')return;
+  const vis=onlVisible(),unsaved=vis.filter(x=>!x.saved).length,B=onl.bulk;
+  $('#libList').innerHTML=`<p class="hint" style="margin:0 0 10px">Bản thu nhạc cổ điển, thính phòng ở phạm vi công cộng trên <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> (phần lớn do Musopen tặng). Cần mạng khi tìm và tải; tải về rồi thì chạy offline.</p>
+<div class="ochips">${OPRE.map(p=>`<button class="ochip${onl.pre===p.id?' on':''}" data-opre="${p.id}">${esc(p.name)}</button>`).join('')}</div>
+<form class="oform" id="oForm"><input class="fld" id="oQ" type="search" placeholder="Hoặc gõ: Debussy, nocturne, harp…" value="${esc(onl.pre?'':onl.q)}" aria-label="Tìm nhạc miễn phí"><button class="btn" type="submit">Tìm</button></form>
+<label class="bopt" style="font-size:14px"><input type="checkbox" id="oPd"${onl.pdOnly?' checked':''}><span>Chỉ hiện bản thu công cộng (Public domain, CC0), dùng thoải mái ở sự kiện</span></label>
+${onl.err?`<p class="omsg">${esc(onl.err)}</p>`:''}
+${!onl.q&&!onl.err?'<p class="omsg">Chọn một kho ở trên để bắt đầu.</p>':''}
+${onl.q&&!onl.err&&vis.length?`<div class="ofoot">
+  <div class="hint" style="margin:0">${vis.length} bài đang hiện${onl.items.length!==vis.length?' (ẩn '+(onl.items.length-vis.length)+' bài cần ghi nguồn)':''}${B?' · '+esc(B.txt):''}</div>
+  <div class="row2"><select class="fld" id="oCat" aria-label="Lưu vào nhóm">${allCats().filter(c=>c.id!=='sfx').map(c=>`<option value="${esc(c.id)}"${c.id===onl.cat?' selected':''}>Lưu vào: ${esc(c.name)}</option>`).join('')}</select>
+  ${B?'<button class="btn stop" data-ostop style="min-height:40px;font-size:14px">Dừng tải</button>':unsaved?`<button class="btn pri" data-oall style="min-height:40px;font-size:14px">Lưu tất cả ${unsaved} bài</button>`:''}</div></div>`:''}
+<div>${vis.map(x=>`<div class="orow"><button class="x set${lp&&lp.t.id===x.id?' pvon':''}" data-prev="${esc(x.id)}" aria-label="Nghe thử ${esc(x.name)}" title="Nghe thử">${HEADP}</button><div class="oname">${esc(x.name)}<small>${esc(x.pd?'Công cộng':x.lic+' · cần ghi nguồn')} · ${esc(x.fmt)}${x.artist?' · '+esc(x.artist):''}</small></div><button class="btn osave" data-osave="${esc(x.id)}"${x.saved||B?' disabled':''}>${x.saved?'Đã lưu':'Lưu'}</button></div>`).join('')}</div>
+${onl.loading?'<p class="omsg">Đang tìm…</p>':''}
+${onl.q&&!onl.loading&&!onl.err&&!vis.length?'<p class="omsg">Không có bài phù hợp'+(onl.pdOnly&&onl.items.length?' (thử bỏ chọn “Chỉ hiện bản thu công cộng”)':'')+'.</p>':''}
+${onl.more&&!onl.loading&&!onl.err?'<p style="margin:12px 0 0"><button class="btn" data-omore>Tải thêm kết quả</button></p>':''}`;
+  const f=$('#oForm');f.onsubmit=e=>{e.preventDefault();const q=$('#oQ').value.trim();if(!q)return;onl.pre=null;onl.q=q;onlSearch(false)};
+  $('#oPd').onchange=e=>{onl.pdOnly=e.target.checked;LS.set('pdOnly',onl.pdOnly);renderOnline()};
+  const oc=$('#oCat');if(oc)oc.onchange=e=>{onl.cat=e.target.value};
+}
+async function saveOnline(x,catId){
+  if(x.saved)return'ok';
+  let blob;
+  try{const r=await fetch(x.src);if(!r.ok)throw new Error('http');blob=await r.blob()}
+  catch{const t={id:uid(),kind:'url',name:x.name,url:x.page,src:x.src,dur:0,cm:x.cm,lic:x.lic};catTracks(catId).push(t);x.saved=true;return'link'}
+  const t={id:uid(),kind:'file',name:x.name,key:uid(),dur:0,size:blob.size,cm:x.cm,lic:x.lic,page:x.page};
+  await DB.putA(t.key,blob);
+  const u=URL.createObjectURL(blob);t.dur=await probe(u);URL.revokeObjectURL(u);
+  catTracks(catId).push(t);x.saved=true;return'ok';
+}
+async function onlSaveMany(list){
+  const catId=onl.cat,B={cancel:false,txt:''};onl.bulk=B;
+  let done=0,ok=0,link=0,fail=0;const total=list.length,q=[...list];
+  const ui=()=>{B.txt=`Đang tải ${done}/${total}`;renderOnline();lpMark()};ui();
+  const worker=async()=>{while(q.length&&!B.cancel){const x=q.shift();try{const r=await saveOnline(x,catId);r==='link'?link++:ok++}catch(e){fail++;if(e&&e.name==='QuotaExceededError')B.cancel=true}done++;if(done%5===0)saveLib();ui()}};
+  await Promise.all([worker(),worker()]);
+  onl.bulk=null;saveLib();renderOnline();lpMark();
+  toast(`Đã lưu ${ok} bài về máy${link?', '+link+' bài lưu dạng link (cần mạng)':''}${fail?', lỗi '+fail:''}`);
+}
+
 /* ---------- trim editor ---------- */
 const fmtT=s=>{s=Math.round(Math.max(0,s||0)*10)/10;const m=Math.floor(s/60),x=(s-m*60).toFixed(1);return m+':'+(+x<10?'0':'')+x};
 function parseT(v){v=String(v).trim().replace(',','.');if(!v)return null;const p=v.split(':').map(Number);if(p.length>3||p.some(n=>isNaN(n)||n<0))return NaN;return p.reduce((a,n)=>a*60+n,0)}
@@ -1205,7 +1311,12 @@ $('#libList').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.play){toggle(b.dataset.play);return}
   if(b.dataset.set){openSet(b.dataset.set);return}
-  if(b.dataset.prev){const t=libTrack(b.dataset.prev);if(t)lpOpen(t);return}
+  if(b.dataset.prev){const t=libTrack(b.dataset.prev)||onlTrack(b.dataset.prev);if(t)lpOpen(t);return}
+  if(b.dataset.opre){const p=OPRE.find(x=>x.id===b.dataset.opre);onl.pre=p.id;onl.q=p.q;onl.cat=p.cat;onlSearch(false);return}
+  if('omore' in b.dataset){onlSearch(true);return}
+  if(b.dataset.osave){const x=onlTrack(b.dataset.osave);if(!x)return;b.disabled=true;b.textContent='Đang tải…';try{const r=await saveOnline(x,onl.cat);saveLib();toast(r==='link'?'Đã lưu dạng link (cần mạng khi phát)':'Đã lưu “'+x.name+'” về máy')}catch{toast('Không lưu được bài này')}renderOnline();lpMark();return}
+  if('oall' in b.dataset){const list=onlVisible().filter(x=>!x.saved);if(list.length>30&&!await ask('Tải '+list.length+' bài về máy?','Mỗi bài khoảng 3–15 MB; cần mạng ổn định. Có thể bấm Dừng tải bất cứ lúc nào.','Tải về'))return;onlSaveMany(list);return}
+  if('ostop' in b.dataset){if(onl.bulk)onl.bulk.cancel=true;return}
   if(b.dataset.fav){toggleFav(b.dataset.fav);return}
   if(b.dataset.alb){openAlb(b.dataset.alb,false);return}
   if(b.dataset.addalb){openAdd({cat:'mine',alb:b.dataset.addalb});return}
