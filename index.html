@@ -181,6 +181,23 @@ td.m.drop{outline:2px dashed var(--red);outline-offset:-5px}
 .alist small{color:var(--mute);font-size:12px;margin-left:auto;white-space:nowrap}
 .newalb{display:flex;gap:8px;margin-top:10px}
 .newalb .fld{margin:0}
+.lbulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 0 14px}
+.lbulk .btn{min-height:40px;font-size:14px;padding:0 12px}
+.lstore{flex-basis:100%;margin:0;font-size:12px;color:var(--mute)}
+.bsum{margin:0 0 12px;font-size:15px}
+.bopt{display:flex!important;align-items:flex-start;gap:10px;font-weight:400!important;margin-bottom:8px!important;cursor:pointer}
+.bopt input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--red);flex:none}
+.bdirs{max-height:180px;overflow:auto;border:1px solid var(--rule);border-radius:10px;padding:4px 12px;margin:0 0 12px;list-style:none;font-size:14px}
+.bdirs li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--rule)}
+.bdirs li:last-child{border-bottom:0}
+.bdirs small{color:var(--mute);white-space:nowrap}
+.prog{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin:8px 0 6px}
+.prog i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+.srcl{margin:0;padding:0;list-style:none}
+.srcl li{padding:10px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.srcl li:last-child{border-bottom:0}
+.srcl a{font-weight:600;color:var(--ink)}
+.srcl span{display:block;color:var(--mute)}
 @media(min-width:1360px){body.libopen{padding-right:440px}body.libopen .now{right:440px}}
 </style>
 <aside class="lib" id="lib" hidden aria-label="Kho nhạc sân khấu">
@@ -307,6 +324,38 @@ dialog label{display:block;font-size:14px;font-weight:500;margin-bottom:12px}
   <div class="drow"><button type="button" class="btn" data-close>Huỷ</button><button type="button" class="btn pri" id="catOk">Tạo nhóm</button></div>
 </dialog>
 
+<input type="file" id="dirIn" webkitdirectory multiple hidden>
+<input type="file" id="bulkIn" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" multiple hidden>
+<dialog id="bulkDlg">
+  <h2>Nhập nhạc hàng loạt</h2>
+  <p class="bsum" id="bSum"></p>
+  <div id="bOpts">
+    <label class="bopt" id="bModeDirL"><input type="radio" name="bmode" value="dir" checked><span>Mỗi thư mục con thành một nhóm trong kho<br><small class="hint">Thư mục trùng tên nhóm có sẵn sẽ gộp vào nhóm đó.</small></span></label>
+    <ul class="bdirs" id="bDirs"></ul>
+    <label class="bopt"><input type="radio" name="bmode" value="one"><span>Tất cả vào một nhóm</span></label>
+    <label>Nhóm<select class="fld" id="bCat"></select></label>
+    <label>Thêm luôn vào album (không bắt buộc)<select class="fld" id="bAlb"></select></label>
+    <label class="bopt"><input type="checkbox" id="bDedupe" checked><span>Bỏ qua bài đã có trong kho (trùng tên và dung lượng)</span></label>
+    <p class="hint" id="bStore"></p>
+  </div>
+  <div id="bProg" hidden><div class="prog"><i id="bBar"></i></div><p class="hint" id="bTxt"></p></div>
+  <div class="drow"><button type="button" class="btn" id="bCancel">Huỷ</button><button type="button" class="btn pri" id="bGo">Nhập</button></div>
+</dialog>
+
+<dialog id="srcDlg">
+  <h2>Nguồn nhạc miễn phí, dùng hợp pháp</h2>
+  <p class="sub">Tải về máy (mp3), gom vào thư mục theo mood hoặc tình huống, rồi bấm “Nhập cả thư mục”.</p>
+  <ul class="srcl">
+    <li><a href="https://musopen.org" target="_blank" rel="noopener">Musopen</a><span>Nhạc cổ điển, thính phòng: bản thu được đưa vào phạm vi công cộng. Tài khoản miễn phí giới hạn số lượt tải mỗi ngày.</span></li>
+    <li><a href="https://commons.wikimedia.org/wiki/Category:Musopen" target="_blank" rel="noopener">Wikimedia Commons · Musopen</a><span>Kho bản thu cổ điển công cộng, nhiều file .ogg; Safari trên iPhone có thể không phát, nên đổi sang mp3.</span></li>
+    <li><a href="https://freepd.com" target="_blank" rel="noopener">FreePD</a><span>Nhạc nền nhiều thể loại, giấy phép CC0: dùng thương mại, không cần ghi nguồn.</span></li>
+    <li><a href="https://pixabay.com/music/" target="_blank" rel="noopener">Pixabay Music</a><span>Kho rất lớn (piano, strings, lounge, epic…), miễn phí cả mục đích thương mại, không bắt buộc ghi nguồn.</span></li>
+    <li><a href="https://freemusicarchive.org" target="_blank" rel="noopener">Free Music Archive</a><span>Nhiều giấy phép khác nhau: xem kỹ từng bài, chọn bài cho phép dùng thương mại.</span></li>
+  </ul>
+  <p class="hint">Bài hát và bản phối thương mại (nhạc Việt, nhạc pop, bản cover) thường cần giấy phép biểu diễn công cộng khi phát ở sự kiện.</p>
+  <div class="drow"><button type="button" class="btn pri" data-close>Đóng</button></div>
+</dialog>
+
 <dialog id="albDlg">
   <h2>Lưu vào album</h2>
   <p class="sub" id="albFor"></p>
@@ -383,6 +432,8 @@ const CATS=[
   {id:'wedding',name:'Cô dâu chú rể, nghi lễ cưới',desc:'Cô dâu chú rể tiến vào, rót rượu, cắt bánh, trao nhẫn.',tip:'Nhạc tiến vào nên có đoạn mở nhẹ để cửa mở xong mới lên cao trào.',kw:['wedding entrance instrumental','romantic grand entrance','canon in D']},
   {id:'toast',name:'Nâng ly, chúc mừng',desc:'Khai tiệc, nâng ly, mừng thành công, sinh nhật công ty.',tip:'Bấm ngay khi MC hô “Dô” hoặc “Chúc mừng”.',kw:['celebration party','happy birthday instrumental','champagne toast']},
   {id:'ribbon',name:'Cắt băng, ký kết, nghi thức',desc:'Cắt băng khánh thành, ký kết hợp tác, bấm nút khởi động.',tip:'Dâng trào + Boom hợp với khoảnh khắc bấm nút khởi động.',kw:['grand opening ceremony','signing ceremony','inspiring corporate']},
+  {id:'chamber',name:'Nhạc thính phòng, cổ điển',desc:'Tứ tấu đàn dây, piano, violin, cello cổ điển cho gala, tiệc cưới, đón khách sang trọng.',tip:'Bản nhạc cổ điển đã hết bản quyền nhưng bản thu thì thường còn; ưu tiên bản thu công cộng như Musopen.',kw:['string quartet','Vivaldi Four Seasons','Bach cello suite','Mozart Eine kleine Nachtmusik','Pachelbel Canon','Debussy Clair de lune']},
+  {id:'instr',name:'Nhạc không lời hiện đại',desc:'Piano, guitar, violin, lounge không lời cho phần ăn tối, chiếu ảnh, giao lưu.',tip:'Tạo thư mục con theo mood (Lãng mạn, Sang trọng, Nhẹ nhàng…) rồi nhập cả thư mục cho nhanh.',kw:['piano instrumental','acoustic guitar instrumental','violin instrumental','lounge instrumental']},
   {id:'bgm',name:'Nhạc nền đón khách, ăn tối',desc:'Đón khách, check-in, dùng bữa, giải lao, lúc ban nhạc nghỉ.',tip:'Chọn bài dài, không lời, âm lượng vừa đủ để khách vẫn trò chuyện.',kw:['lounge jazz','bossa nova dinner','acoustic instrumental']},
   {id:'close',name:'Bế mạc, chụp ảnh chung',desc:'Cảm ơn và chào tạm biệt, chụp ảnh tập thể, tiễn khách.',tip:'Bật khi MC mời mọi người lên chụp ảnh chung.',kw:['uplifting outro','feel good ending']}
 ];
@@ -589,7 +640,9 @@ function renderLib(){
   const nf=(lib.alb.fav||[]).length;$('#ltabAlb').textContent='Album & yêu thích'+(nf?' · '+nf+' ♥':'');
   const q=$('#libQ').value.trim().toLowerCase();
   if(libTab==='alb'){renderAlbums(q);return}
-  $('#libList').innerHTML=allCats().map(c=>{
+  storeLine();
+  const total=Object.values(lib.tracks).reduce((a,x)=>a+x.length,0);
+  $('#libList').innerHTML=`<div class="lbulk edit-only"><button class="btn" data-bulkdir>Nhập cả thư mục</button><button class="btn" data-bulkfiles>Chọn nhiều file</button><button class="lnk" data-sources>Nguồn nhạc miễn phí</button><p class="lstore" id="lstore">${total} bài trong kho</p></div>`+allCats().map(c=>{
     const all=catList(c);
     if(c.id==='mine'&&!all.length&&!q)return'';
     const hitCat=!q||c.name.toLowerCase().includes(q)||(c.desc||'').toLowerCase().includes(q);
@@ -872,6 +925,80 @@ $('#albOk').onclick=()=>{
   toast(fromRow?'Đã lưu vào kho'+(want.size?' và '+want.size+' album':''):'Đã cập nhật album');
 };
 
+/* ---------- bulk import ---------- */
+const gb=b=>b>=1e9?(b/1e9).toFixed(1).replace('.',',')+' GB':Math.max(1,Math.round(b/1e6))+' MB';
+async function storeText(){try{const e=await navigator.storage.estimate();if(!e||!e.quota)return'';return `Bộ nhớ trình duyệt đang dùng ${gb(e.usage||0)}, còn trống khoảng ${gb(e.quota-(e.usage||0))}.`}catch{return''}}
+async function storeLine(){const t=await storeText();const el=$('#lstore');if(el&&t){const total=Object.values(lib.tracks).reduce((a,x)=>a+x.length,0);el.textContent=total+' bài trong kho · '+t}}
+async function walkEntries(entries){
+  const out=[];
+  const walk=async(en,path)=>{
+    if(en.isFile){try{const f=await new Promise((res,rej)=>en.file(res,rej));out.push({f,dir:path})}catch{}return}
+    const np=path?path+'/'+en.name:en.name,r=en.createReader();let batch;
+    do{batch=await new Promise((res,rej)=>r.readEntries(res,rej)).catch(()=>[]);for(const c of batch)await walk(c,np)}while(batch.length);
+  };
+  for(const en of entries)await walk(en,'');
+  return out;
+}
+const leaf=dir=>dir?dir.split('/').pop():'';
+const norm=x=>x.trim().toLowerCase().normalize('NFC');
+let bulk=null;
+async function openBulk(items,preCat,preAlb){
+  items=items.filter(x=>isAudio(x.f));
+  if(!items.length){toast('Không tìm thấy file nhạc nào');return}
+  const dirs=new Map();for(const x of items){const g=leaf(x.dir);dirs.set(g,(dirs.get(g)||0)+1)}
+  const size=items.reduce((a,x)=>a+x.f.size,0);
+  bulk={items,dirs,cancel:false,running:false};
+  const named=[...dirs.keys()].filter(Boolean);
+  $('#bSum').textContent=`Tìm thấy ${items.length} file nhạc (${gb(size)})${named.length?' trong '+dirs.size+' thư mục':''}.`;
+  const cats=allCats();
+  $('#bDirs').innerHTML=[...dirs].map(([g,n])=>{const ex=g&&cats.find(c=>norm(c.name)===norm(g));return `<li><span>${esc(g||'(file lẻ)')} · ${n} bài</span><small>${g?(ex?'vào nhóm có sẵn':'tạo nhóm mới'):'vào nhóm bên dưới'}</small></li>`}).join('');
+  $('#bModeDirL').hidden=$('#bDirs').hidden=!named.length;
+  document.querySelector(`input[name=bmode][value=${named.length&&!preCat?'dir':'one'}]`).checked=true;
+  $('#bCat').innerHTML=cats.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  $('#bCat').value=preCat||(cats.find(c=>named.length===1&&norm(c.name)===norm(named[0]))||{}).id||'mine';
+  $('#bAlb').innerHTML='<option value="">Không</option>'+allAlbs().map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+  $('#bAlb').value=preAlb||'';
+  $('#bOpts').hidden=false;$('#bProg').hidden=true;$('#bGo').hidden=false;$('#bGo').disabled=false;$('#bCancel').textContent='Huỷ';
+  $('#bStore').textContent=await storeText();
+  $('#bulkDlg').showModal();
+}
+$('#dirIn').onchange=e=>{const fs=[...e.target.files];if(fs.length)openBulk(fs.map(f=>({f,dir:(f.webkitRelativePath||'').split('/').slice(0,-1).join('/')})))};
+$('#bulkIn').onchange=e=>{const fs=[...e.target.files];if(fs.length)openBulk(fs.map(f=>({f,dir:''})))};
+$('#bCancel').onclick=()=>{if(bulk&&bulk.running){bulk.cancel=true;$('#bTxt').textContent='Đang dừng…'}else $('#bulkDlg').close()};
+$('#bulkDlg').addEventListener('cancel',e=>{if(bulk&&bulk.running)e.preventDefault()});
+$('#bGo').onclick=async()=>{
+  if(!bulk||bulk.running)return;const B=bulk;B.running=true;
+  const mode=document.querySelector('input[name=bmode]:checked').value,one=$('#bCat').value,alb=$('#bAlb').value,dedupe=$('#bDedupe').checked;
+  const catFor=new Map();
+  for(const g of B.dirs.keys()){
+    if(mode!=='dir'||!g){catFor.set(g,one);continue}
+    let c=allCats().find(x=>norm(x.name)===norm(g));
+    if(!c){c={id:'c-'+uid(),name:g,desc:''};lib.cats.push(c)}
+    catFor.set(g,c.id);
+  }
+  const have=new Set();for(const k in lib.tracks)for(const t of lib.tracks[k])have.add(t.name+'|'+(t.size||''));
+  $('#bOpts').hidden=true;$('#bProg').hidden=false;$('#bGo').hidden=true;$('#bCancel').textContent='Dừng nhập';
+  const total=B.items.length,queue=[...B.items];let done=0,ok=0,skip=0,fail=0,quota=false;
+  const ui=()=>{$('#bBar').style.width=(done/total*100)+'%';$('#bTxt').textContent=`Đã xử lý ${done}/${total} · thêm ${ok} bài${skip?' · bỏ qua '+skip+' bài trùng':''}${fail?' · lỗi '+fail:''}`};ui();
+  const worker=async()=>{
+    while(queue.length&&!B.cancel){
+      const x=queue.shift(),name=x.f.name.replace(/\.[^.]+$/,''),sig=name+'|'+x.f.size;
+      if(dedupe&&have.has(sig)){skip++;done++;ui();continue}
+      const cid=catFor.get(leaf(x.dir))||one,c=allCats().find(z=>z.id===cid);
+      const t={id:uid(),kind:'file',name,key:uid(),dur:0,size:x.f.size};if(c&&c.over)t.over=true;
+      try{await DB.putA(t.key,new Blob([x.f],{type:x.f.type||'audio/mpeg'}))}catch(err){fail++;done++;if(err&&err.name==='QuotaExceededError'){quota=true;B.cancel=true}ui();continue}
+      const u=URL.createObjectURL(x.f);t.dur=await probe(u);URL.revokeObjectURL(u);
+      catTracks(cid).push(t);if(alb){const it=albItems(alb);it.includes(t.id)||it.push(t.id)}
+      have.add(sig);ok++;done++;ui();if(ok%20===0)saveLib();
+    }
+  };
+  await Promise.all([worker(),worker(),worker()]);
+  B.running=false;saveLib();
+  for(const g of B.dirs.keys()){const id=catFor.get(g);if(id){openCats.add(id)}}LS.set('openCats',[...openCats]);
+  libTab='cat';LS.set('libTab','cat');$('#bulkDlg').close();renderLib();paint();
+  toast(quota?`Bộ nhớ đầy: đã thêm ${ok} bài, dừng lại`:`Đã thêm ${ok} bài vào kho${skip?', bỏ qua '+skip+' bài trùng':''}${fail?', lỗi '+fail+' file':''}`);
+};
+
 /* ---------- trim editor ---------- */
 const fmtT=s=>{s=Math.round(Math.max(0,s||0)*10)/10;const m=Math.floor(s/60),x=(s-m*60).toFixed(1);return m+':'+(+x<10?'0':'')+x};
 function parseT(v){v=String(v).trim().replace(',','.');if(!v)return null;const p=v.split(':').map(Number);if(p.length>3||p.some(n=>isNaN(n)||n<0))return NaN;return p.reduce((a,n)=>a*60+n,0)}
@@ -1082,6 +1209,9 @@ $('#libList').addEventListener('click',async e=>{
   if(b.dataset.fav){toggleFav(b.dataset.fav);return}
   if(b.dataset.alb){openAlb(b.dataset.alb,false);return}
   if(b.dataset.addalb){openAdd({cat:'mine',alb:b.dataset.addalb});return}
+  if('bulkdir' in b.dataset){$('#dirIn').value='';$('#dirIn').click();return}
+  if('bulkfiles' in b.dataset){$('#bulkIn').value='';$('#bulkIn').click();return}
+  if('sources' in b.dataset){$('#srcDlg').showModal();return}
   if('newalb' in b.dataset){catMode='alb';$('#catH').textContent='Album mới';$('#catSub').textContent='Ví dụ: Nhạc tất niên, Nhạc cưới miền Tây, Nhạc khách sạn 5 sao.';$('#catNameL').textContent='Tên album';$('#catName').value='';$('#catDesc').value='';$('#catDlg').showModal();return}
   if(b.dataset.arm){const[a,tid]=b.dataset.arm.split('|');const it=albItems(a),i=it.indexOf(tid);if(i>=0)it.splice(i,1);saveLib();renderLib();paint();return}
   if(b.dataset.delalb){const a=lib.albs.find(x=>x.id===b.dataset.delalb);if(!a)return;if(!await ask('Xoá album “'+a.name+'”?','Chỉ xoá album, các bài vẫn còn trong kho.','Xoá album'))return;lib.albs=lib.albs.filter(x=>x!==a);delete lib.alb[a.id];saveLib();renderLib();paint();return}
@@ -1104,7 +1234,15 @@ $('#libList').addEventListener('click',async e=>{
   }
 });
 $('#libList').addEventListener('dragover',e=>{const d=e.target.closest('details.cat');if(!d||live)return;e.preventDefault()});
-$('#libList').addEventListener('drop',e=>{const d=e.target.closest('details.cat');if(!d||live)return;e.preventDefault();addFiles(d.dataset.albd?{cat:'mine',alb:d.dataset.albd}:{cat:d.dataset.cat},e.dataTransfer.files)});
+$('#libList').addEventListener('drop',async e=>{
+  if(live)return;const d=e.target.closest('details.cat');
+  const entries=[...(e.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  if(entries.some(x=>x.isDirectory)){e.preventDefault();const items=await walkEntries(entries);openBulk(items,d&&d.dataset.cat,d&&d.dataset.albd);return}
+  if(!d)return;e.preventDefault();
+  if(e.dataTransfer.files.length>20){openBulk([...e.dataTransfer.files].map(f=>({f,dir:''})),d.dataset.cat,d.dataset.albd);return}
+  addFiles(d.dataset.albd?{cat:'mine',alb:d.dataset.albd}:{cat:d.dataset.cat},e.dataTransfer.files);
+});
+$('#libList').addEventListener('dragover',e=>{if(!live&&!e.target.closest('details.cat'))e.preventDefault()});
 let catMode='cat';
 $('#catOk').onclick=()=>{
   const name=$('#catName').value.trim();if(!name){$('#catName').focus();return}
