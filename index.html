@@ -51,7 +51,7 @@ button,input,select{font:inherit;color:inherit}
   <span class="sp"></span>
   <label class="sw"><input type="checkbox" id="scriptTog" checked> Script MC</label>
   <label class="sw"><input type="checkbox" id="liveTog"> Khoá sửa</label>
-  <label class="sw">Fade khi dừng
+  <label class="sw">Fade mặc định khi dừng
     <select id="fadeSel"><option value="0">Tắt ngay</option><option value="0.5">0,5 giây</option><option value="1">1 giây</option><option value="2">2 giây</option><option value="3">3 giây</option></select>
   </label>
   <button class="btn stop" id="stopAll">Dừng tất cả</button>
@@ -107,6 +107,8 @@ tr.now td{background:var(--redbg)}
 .tag{font-size:11px;font-weight:500;color:var(--mute);border:1px solid var(--rule);border-radius:4px;padding:0 4px;margin-left:6px;vertical-align:1px;white-space:nowrap}
 .x{width:36px;flex:none;border:1px solid transparent;border-radius:10px;background:none;cursor:pointer;color:var(--mute);font-size:20px;line-height:1}
 .x:hover{border-color:var(--rule);color:var(--red)}
+.x svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.x.set:hover{color:var(--ink)}
 .addt{min-height:42px;border:1px dashed var(--rule);border-radius:10px;background:none;color:var(--mute);cursor:pointer;font-size:14px}
 .addt:hover{color:var(--ink);border-color:var(--mute)}
 td.m.drop{outline:2px dashed var(--red);outline-offset:-5px}
@@ -212,6 +214,12 @@ dialog label{display:block;font-size:14px;font-weight:500;margin-bottom:12px}
 .pi:hover{background:var(--soft)}
 .pi .ok{font-size:13px;font-weight:600;color:var(--red);white-space:nowrap}
 .pi.done .ok{color:var(--mute)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(max-width:480px){.g2{grid-template-columns:1fr}}
+.chk{display:flex!important;align-items:center;gap:10px;min-height:44px;font-weight:400!important;margin-bottom:2px!important;cursor:pointer}
+.chk input{width:20px;height:20px;margin:0;accent-color:var(--red);flex:none}
+.rng{display:block;width:100%;margin-top:10px;height:28px;accent-color:var(--red)}
+#sVolOut{font-variant-numeric:tabular-nums}
 </style>
 <dialog id="addDlg">
   <h2 id="addH">Thêm nhạc</h2>
@@ -251,6 +259,21 @@ dialog label{display:block;font-size:14px;font-weight:500;margin-bottom:12px}
   <div class="drow"><button type="button" class="btn" data-close>Huỷ</button><button type="button" class="btn pri" id="catOk">Tạo nhóm</button></div>
 </dialog>
 
+<dialog id="setDlg">
+  <h2>Tuỳ chỉnh bài</h2>
+  <p class="sub">Chỉ áp dụng cho bài này.</p>
+  <label>Tên hiển thị<input class="fld" id="sName" maxlength="120"></label>
+  <label>Âm lượng · <output id="sVolOut">100%</output><input type="range" class="rng" id="sVol" min="5" max="100" step="5"></label>
+  <div class="g2">
+    <label>Khi bắt đầu<select class="fld" id="sFin"><option value="0">To ngay từ đầu</option><option value="0.5">Fade vào 0,5 giây</option><option value="1">Fade vào 1 giây</option><option value="2">Fade vào 2 giây</option><option value="3">Fade vào 3 giây</option></select></label>
+    <label>Khi bấm dừng<select class="fld" id="sFout"><option value="" id="sFoutDef">Theo mặc định</option><option value="0">Tắt ngay</option><option value="0.5">Fade ra 0,5 giây</option><option value="1">Fade ra 1 giây</option><option value="2">Fade ra 2 giây</option><option value="3">Fade ra 3 giây</option></select></label>
+  </div>
+  <label class="chk"><input type="checkbox" id="sLoop"> Lặp lại đến khi bấm dừng</label>
+  <label class="chk"><input type="checkbox" id="sOver"> Phát chồng lên nhạc đang chạy (không tắt bài khác)</label>
+  <p class="hint" id="sIos" hidden>Trên iPhone và iPad, trình duyệt không cho chỉnh âm lượng nên bài luôn phát to hết cỡ và dừng ngay, không fade.</p>
+  <div class="drow"><button type="button" class="btn" data-close>Huỷ</button><button type="button" class="btn pri" id="setOk">Lưu</button></div>
+</dialog>
+
 <dialog id="cfm">
   <h2 id="cfmMsg"></h2>
   <p class="sub" id="cfmSub"></p>
@@ -267,6 +290,7 @@ const LS={get(k,d){try{const v=localStorage.getItem('socue.'+k);return v==null?d
 const CE=(()=>{const d=document.createElement('div');try{d.contentEditable='plaintext-only'}catch{}return d.contentEditable==='plaintext-only'?'plaintext-only':'true'})();
 const canVol=(()=>{try{const a=new Audio();a.volume=.5;return a.volume===.5}catch{return false}})();
 const ICON={play:'<svg viewBox="0 0 16 16"><path d="M4.5 2.5v11l9-5.5z"/></svg>',stop:'<svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg>'};
+const SLIDERS='<svg viewBox="0 0 20 20"><path d="M3 6h9M15 6h2M3 14h3M9 14h8"/><circle cx="13.5" cy="6" r="1.8"/><circle cx="7.5" cy="14" r="1.8"/></svg>';
 const TRASH='<svg viewBox="0 0 16 16"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4"/></svg>';
 
 /* ---------- music library: preset groups ---------- */
@@ -434,8 +458,9 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');cl
 /* ---------- render ---------- */
 function trackHTML(t,rm){
   const on=isOn(t.id);
-  const tags=[t.kind==='yt'?'YouTube':t.kind==='url'?'link':'',t.loop?'lặp':'',t.over?'chồng':''].filter(Boolean).map(x=>`<span class="tag">${x}</span>`).join('');
-  return `<div class="trk"><button class="play${on?' on':''}" data-play="${esc(t.id)}" data-d="${t.dur||0}" aria-pressed="${on}"><span class="ic">${on?ICON.stop:ICON.play}</span><span class="nm">${esc(t.name)}${tags}</span><span class="du">${t.dur?fmt(t.dur):''}</span><span class="bar"></span></button>${rm?`<button class="x edit-only" ${rm} aria-label="Gỡ bài ${esc(t.name)}">×</button>`:''}</div>`;
+  const v=t.vol??100;
+  const tags=[t.kind==='yt'?'YouTube':t.kind==='url'?'link':'',v<100?v+'%':'',t.fin?'fade vào':'',t.fout===0?'dừng ngay':t.fout>0?'fade ra '+fadeLabel(t.fout):'',t.loop?'lặp':'',t.over?'chồng':''].filter(Boolean).map(x=>`<span class="tag">${x}</span>`).join('');
+  return `<div class="trk"><button class="play${on?' on':''}" data-play="${esc(t.id)}" data-d="${t.dur||0}" aria-pressed="${on}"><span class="ic">${on?ICON.stop:ICON.play}</span><span class="nm">${esc(t.name)}${tags}</span><span class="du">${t.dur?fmt(t.dur):''}</span><span class="bar"></span></button>${rm?`<button class="x set edit-only" data-set="${esc(t.id)}" aria-label="Tuỳ chỉnh ${esc(t.name)}" title="Tuỳ chỉnh">${SLIDERS}</button><button class="x edit-only" ${rm} aria-label="Gỡ bài ${esc(t.name)}" title="Gỡ bài">×</button>`:''}</div>`;
 }
 function rowHTML(r){
   const ce=live?'false':CE;
@@ -480,6 +505,10 @@ ${c.kw.length?`<div class="kws">Gợi ý tìm: ${c.kw.map(k=>`<button class="kw"
 
 /* ---------- playback ---------- */
 let wake=null,ytIv=null;
+const fadeLabel=s=>+s===0?'tắt ngay':String(s).replace('.',',')+' giây';
+const volOf=t=>Math.max(0,Math.min(1,(t.vol??100)/100));
+const fadeOf=(t,cap)=>t.fout!=null?t.fout:(cap?Math.min(fadeSec,cap):fadeSec);
+function rampIn(P,el,v,d){clearInterval(P.fi);if(!d||!canVol){try{el.volume=v}catch{}return}el.volume=0;const t0=performance.now();P.fi=setInterval(()=>{const k=(performance.now()-t0)/(d*1000);if(k>=1){clearInterval(P.fi);el.volume=v}else el.volume=v*k},30)}
 const isOn=tid=>(!!playing&&playing.tid===tid)||layers.has(tid);
 async function lockOn(){try{if(!wake)wake=await navigator.wakeLock?.request('screen')}catch{}}
 function lockOff(){if(playing||layers.size)return;try{wake?.release()}catch{}wake=null}
@@ -497,10 +526,11 @@ function paint(){
 }
 function ended(){playing=null;tok++;lockOff();paint()}
 function fadeOut(p,d){
+  clearInterval(p.fi);
   if(p.kind==='yt'){
     const pl=p.p;clearInterval(ytIv);
     if(!d){try{pl.stopVideo()}catch{}return}
-    let v=100;const step=100/(d*1000/40);
+    let v=100;try{v=pl.getVolume()}catch{}const step=Math.max(v,1)/(d*1000/40);
     ytIv=setInterval(()=>{v-=step;try{if(v<=0){clearInterval(ytIv);pl.stopVideo();pl.setVolume(100)}else pl.setVolume(v)}catch{clearInterval(ytIv)}},40);
     return;
   }
@@ -510,9 +540,9 @@ function fadeOut(p,d){
   const v0=a.volume,t0=performance.now();
   const iv=setInterval(()=>{const k=(performance.now()-t0)/(d*1000);if(k>=1){clearInterval(iv);kill()}else a.volume=Math.max(0,v0*(1-k))},30);
 }
-function stop(d=fadeSec){const p=playing;if(!p)return;playing=null;tok++;lockOff();paint();fadeOut(p,d)}
-function stopLayer(tid,d=Math.min(fadeSec,.5)){const L=layers.get(tid);if(!L)return;layers.delete(tid);lockOff();paint();fadeOut(L,d)}
-function stopAll(){stop();[...layers.keys()].forEach(k=>stopLayer(k,fadeSec))}
+function stop(d){const p=playing;if(!p)return;if(d==null)d=fadeOf(p.t);playing=null;tok++;lockOff();paint();fadeOut(p,d)}
+function stopLayer(tid,d){const L=layers.get(tid);if(!L)return;if(d==null)d=fadeOf(L.t,.5);layers.delete(tid);lockOff();paint();fadeOut(L,d)}
+function stopAll(){stop();[...layers.values()].forEach(L=>stopLayer(L.tid,fadeOf(L.t)))}
 async function srcFor(t){
   if(t.kind==='gen')return genURL(t.gen);
   if(t.kind==='file'){let u=urls.get(t.key);if(!u){const b=await DB.getA(t.key);if(!b)throw new Error('missing');u=URL.createObjectURL(b);urls.set(t.key,u)}return u}
@@ -523,7 +553,7 @@ async function playLayer(t){
   const L={tid:t.id,kind:'a',a:null,t};layers.set(t.id,L);paint();
   try{
     const u=await srcFor(t);if(layers.get(t.id)!==L)return;
-    const a=new Audio(u);a.loop=!!t.loop;L.a=a;
+    const a=new Audio(u);a.loop=!!t.loop;L.a=a;rampIn(L,a,volOf(t),t.fin);
     a.onended=()=>{if(layers.get(t.id)===L){layers.delete(t.id);lockOff();paint()}};
     await a.play();lockOn();
   }catch(e){if(layers.get(t.id)===L){layers.delete(t.id);paint();toast(failMsg(e,t))}}
@@ -533,13 +563,15 @@ async function toggle(tid){
   if(layers.has(tid)){stopLayer(tid);return}
   const f=findTrack(tid);if(!f)return;const t=f.t;
   if(t.over&&t.kind!=='yt'){playLayer(t);return}
-  if(playing)stop(playing.kind==='yt'&&t.kind==='yt'?0:Math.min(fadeSec,.5));
+  if(playing)stop(playing.kind==='yt'&&t.kind==='yt'?0:Math.min(fadeOf(playing.t),.5));
   const my=++tok;
   document.querySelectorAll(`.play[data-play="${CSS.escape(tid)}"]`).forEach(b=>b.classList.add('load'));
   try{
     if(t.kind==='yt'){
       const p=await yt();if(my!==tok)return;
-      clearInterval(ytIv);p.setVolume(100);p.unMute();
+      clearInterval(ytIv);p.unMute();
+      const tv=Math.round(volOf(t)*100);p.setVolume(t.fin?0:tv);
+      if(t.fin){const t0=performance.now();ytIv=setInterval(()=>{const k=(performance.now()-t0)/(t.fin*1000);try{p.setVolume(Math.min(1,k)*tv)}catch{}if(k>=1)clearInterval(ytIv)},40)}
       playing={tid,kind:'yt',p,t};paint();
       p.loadVideoById({videoId:t.vid,startSeconds:t.start||0});
     }else{
@@ -547,7 +579,7 @@ async function toggle(tid){
       const a=new Audio(u);a.preload='auto';a.loop=!!t.loop;
       a.onended=()=>{if(playing&&playing.a===a)ended()};
       a.onerror=()=>{if(playing&&playing.a===a){ended();toast(failMsg(null,t))}};
-      playing={tid,kind:'a',a,t};paint();
+      const P={tid,kind:'a',a,t};playing=P;rampIn(P,a,volOf(t),t.fin);paint();
       await a.play();
     }
     lockOn();
@@ -646,6 +678,31 @@ $('#pickList').addEventListener('click',e=>{
   b.classList.add('done');b.querySelector('.ok').textContent='Đã thêm';$('#addCancel').textContent='Xong';
 });
 
+/* ---------- per-track settings ---------- */
+let setId=null;
+function openSet(tid){
+  const f=findTrack(tid);if(!f||f.t.builtin)return;const t=f.t;setId=tid;
+  $('#sName').value=t.name;$('#sVol').value=t.vol??100;$('#sVolOut').textContent=(t.vol??100)+'%';
+  $('#sFin').value=String(t.fin||0);$('#sFout').value=t.fout==null?'':String(t.fout);
+  $('#sFoutDef').textContent='Theo mặc định ('+fadeLabel(fadeSec)+')';
+  $('#sLoop').checked=!!t.loop;$('#sOver').checked=!!t.over;$('#sOver').disabled=t.kind==='yt';
+  $('#sIos').hidden=canVol;$('#setDlg').showModal();
+}
+$('#sVol').addEventListener('input',e=>$('#sVolOut').textContent=e.target.value+'%');
+$('#setOk').onclick=()=>{
+  const f=findTrack(setId);if(!f)return;const t=f.t;
+  const name=$('#sName').value.trim();if(name)t.name=name;
+  const v=+$('#sVol').value;if(v>=100)delete t.vol;else t.vol=v;
+  const fi=+$('#sFin').value;if(fi)t.fin=fi;else delete t.fin;
+  const fo=$('#sFout').value;if(fo==='')delete t.fout;else t.fout=+fo;
+  if($('#sLoop').checked)t.loop=true;else delete t.loop;
+  if($('#sOver').checked&&t.kind!=='yt')t.over=true;else delete t.over;
+  const P=playing&&playing.t===t?playing:[...layers.values()].find(L=>L.t===t);
+  if(P){if(P.kind==='a'&&P.a){P.a.loop=!!t.loop;if(canVol){clearInterval(P.fi);P.a.volume=volOf(t)}}else if(P.kind==='yt'){try{clearInterval(ytIv);P.p.setVolume(Math.round(volOf(t)*100))}catch{}}}
+  save();saveLib();$('#setDlg').close();render();
+};
+$('#sName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#setOk').click()});
+
 /* ---------- confirm ---------- */
 let cfmRes=null;
 function ask(msg,sub,ok='Xoá'){return new Promise(res=>{cfmRes=res;$('#cfmMsg').textContent=msg;$('#cfmSub').textContent=sub||'';$('#cfmOk').textContent=ok;$('#cfm').showModal()})}
@@ -690,6 +747,7 @@ rowsEl.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   const tr=b.closest('tr'),r=tr&&findRow(tr.dataset.id);
   if(b.dataset.play){toggle(b.dataset.play);return}
+  if(b.dataset.set){openSet(b.dataset.set);return}
   if(!r)return;
   const i=cur.rows.indexOf(r);
   if('add' in b.dataset)openAdd({row:r.id});
@@ -724,6 +782,7 @@ $('#libList').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.d
 $('#libList').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.play){toggle(b.dataset.play);return}
+  if(b.dataset.set){openSet(b.dataset.set);return}
   if(b.dataset.kw){try{await navigator.clipboard.writeText(b.dataset.kw);toast('Đã chép “'+b.dataset.kw+'”, dán vào ô tìm kiếm của trang nhạc')}catch{toast('Từ khoá: '+b.dataset.kw)}return}
   if(b.dataset.addcat){openAdd({cat:b.dataset.addcat});return}
   if('newcat' in b.dataset){$('#catName').value='';$('#catDesc').value='';$('#catDlg').showModal();return}

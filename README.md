@@ -8,6 +8,7 @@ Một trang HTML duy nhất (`index.html`), không cần cài đặt hay build.
 - Nhập kịch bản từ Excel (tự nhận cột Start, End, Category, Activities, Script, Note)
 - Kho nhạc sân khấu chia theo tình huống (lãnh đạo lên sân khấu, khai mạc, trao giải, mini game, suy nghĩ, hồi hộp, cảm xúc, nghi lễ cưới, nâng ly, cắt băng, nhạc nền, bế mạc) + nhóm tự tạo
 - 15 hiệu ứng tạo sẵn (trống dồn, chũm chọe, dâng trào, boom, vỗ tay, đúng/sai, đếm ngược…), phát chồng lên nhạc đang chạy, không cần file hay mạng
+- Tuỳ chỉnh từng bài: tên, âm lượng, to ngay từ đầu hoặc fade vào, tắt ngay hoặc fade ra khi dừng, lặp lại, phát chồng
 - Nhiều show, tự lưu, chế độ "Khoá sửa" khi chạy show
 
 ## Đưa lên web
