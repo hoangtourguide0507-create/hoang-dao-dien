@@ -6,6 +6,8 @@ Một trang HTML duy nhất (`index.html`), không cần cài đặt hay build.
 - Bấm tên bài để phát, bấm lần nữa để dừng (có fade khi dừng, phím Esc dừng mọi nhạc)
 - Thêm nhạc bằng file trong máy (lưu trong trình duyệt, chạy offline) hoặc link mp3 / Google Drive / Dropbox / YouTube (cần mạng)
 - Nhập kịch bản từ Excel (tự nhận cột Start, End, Category, Activities, Script, Note)
+- Kho nhạc sân khấu chia theo tình huống (lãnh đạo lên sân khấu, khai mạc, trao giải, mini game, suy nghĩ, hồi hộp, cảm xúc, nghi lễ cưới, nâng ly, cắt băng, nhạc nền, bế mạc) + nhóm tự tạo
+- 15 hiệu ứng tạo sẵn (trống dồn, chũm chọe, dâng trào, boom, vỗ tay, đúng/sai, đếm ngược…), phát chồng lên nhạc đang chạy, không cần file hay mạng
 - Nhiều show, tự lưu, chế độ "Khoá sửa" khi chạy show
 
 ## Đưa lên web
