@@ -10,6 +10,7 @@ Một trang HTML duy nhất (`index.html`), không cần cài đặt hay build.
 - 15 hiệu ứng tạo sẵn (trống dồn, chũm chọe, dâng trào, boom, vỗ tay, đúng/sai, đếm ngược…), phát chồng lên nhạc đang chạy, không cần file hay mạng
 - Cắt đoạn không phá file gốc: sóng nhạc, kéo vạch Đầu/Cuối, nghe và bấm "Đặt đầu/cuối tại đây", bỏ khoảng lặng, fade cuối đoạn
 - Tuỳ chỉnh từng bài: tên, âm lượng, to ngay từ đầu hoặc fade vào, tắt ngay hoặc fade ra khi dừng, lặp lại, phát chồng
+- Giao diện Sáng / Tối / Tự động (theo máy), mặc định Sáng
 - Nhiều show, tự lưu, chế độ "Khoá sửa" khi chạy show
 
 ## Đưa lên web

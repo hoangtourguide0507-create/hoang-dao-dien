@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sổ Cue</title>
 <meta name="claude:search" content="Sổ Cue là bảng chạy nhạc cho đạo diễn và MC sự kiện: mỗi dòng là một khoảnh khắc trong kịch bản, có thời gian, nội dung, lời dẫn MC và nút phát nhạc. Người dùng nhập kịch bản từ Excel, gắn file nhạc hoặc link, bấm để phát và bấm lần nữa để dừng. Có kho nhạc sân khấu chia theo tình huống (lãnh đạo lên sân khấu, mini game, trao giải, hồi hộp…) cùng bộ hiệu ứng tạo sẵn như trống dồn, chũm chọe, boom, vỗ tay. Giao diện như tờ run-of-show in sẵn, nút đang phát sáng đỏ như đèn ON AIR.">
+<script>try{const m=JSON.parse(localStorage.getItem("socue.theme")||'"light"');if(m!=="auto")document.documentElement.dataset.theme=m}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -39,6 +40,7 @@ button,input,select{font:inherit;color:inherit}
 .sw{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;font-size:15px;cursor:pointer;white-space:nowrap}
 .sw input{width:20px;height:20px;accent-color:var(--red);margin:0}
 .sw select{min-height:36px;max-width:none;padding:0 6px;font-size:15px}
+#themeBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 #libBtn[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
 <header class="top">
@@ -48,6 +50,7 @@ button,input,select{font:inherit;color:inherit}
   <button class="btn edit-only" id="importBtn">Nhập Excel</button>
   <input type="file" id="xlsIn" accept=".xlsx,.xls,.xlsm,.csv" hidden>
   <button class="btn" id="libBtn" aria-expanded="false" aria-controls="lib">Kho nhạc</button>
+  <button class="btn" id="themeBtn" title="Đổi giao diện sáng / tối"></button>
   <span class="sp"></span>
   <label class="sw"><input type="checkbox" id="scriptTog" checked> Script MC</label>
   <label class="sw"><input type="checkbox" id="liveTog"> Khoá sửa</label>
@@ -998,6 +1001,20 @@ $('#fadeSel').onchange=e=>{fadeSec=+e.target.value;LS.set('fade',fadeSec)};
 $('#stopAll').onclick=stopAll;$('#nowStop').onclick=stopAll;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(playing||layers.size){e.preventDefault();stopAll()}if(document.activeElement&&document.activeElement.isContentEditable)document.activeElement.blur()}});
 window.addEventListener('beforeunload',e=>{if(playing||layers.size){e.preventDefault();e.returnValue=''}});
+
+/* ---------- theme ---------- */
+const THEME={light:['Sáng','<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4M14.4 14.4l1.4 1.4M4.2 15.8l1.4-1.4M14.4 5.6l1.4-1.4"/></svg>'],
+  dark:['Tối','<svg viewBox="0 0 20 20"><path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1z"/></svg>'],
+  auto:['Tự động','<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 3v14a7 7 0 0 0 0-14z" fill="currentColor"/></svg>']};
+function applyTheme(m){
+  if(!THEME[m])m='light';
+  const r=document.documentElement;if(m==='auto')r.removeAttribute('data-theme');else r.dataset.theme=m;
+  const [label,icon]=THEME[m];const b=$('#themeBtn');b.innerHTML=icon+'<span>'+label+'</span>';
+  b.setAttribute('aria-label','Giao diện: '+label+'. Bấm để đổi');
+  LS.set('theme',m);drawWave();
+}
+$('#themeBtn').onclick=()=>{const order=['light','dark','auto'];const m=LS.get('theme','light');applyTheme(order[(order.indexOf(m)+1)%3])};
+applyTheme(LS.get('theme','light'));
 
 /* ---------- start ---------- */
 (async()=>{
