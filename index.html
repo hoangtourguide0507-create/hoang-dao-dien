@@ -276,7 +276,6 @@ td.m.drop{outline:2px dashed var(--red);outline-offset:-5px}
 .pb i{display:block;height:100%;width:0;background:var(--red)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:calc(100vw - 32px);opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
-#ytbox{position:fixed;left:-500px;top:0;width:240px;height:135px;opacity:0;pointer-events:none}
 </style>
 <div class="now" id="now" hidden>
   <span class="lamp"></span>
@@ -290,7 +289,6 @@ td.m.drop{outline:2px dashed var(--red);outline-offset:-5px}
   <button class="btn stop" id="nowStop">Dừng</button>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div id="ytbox"><div id="yt"></div></div>
 
 <style>
 dialog{border:1px solid var(--rule);border-radius:16px;background:var(--paper);color:var(--ink);padding:22px;width:min(540px,calc(100vw - 24px))}
@@ -394,7 +392,7 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
   <div data-pane="link" hidden>
     <label>Link nhạc<input class="fld" id="lnkUrl" type="url" inputmode="url" placeholder="https://…"></label>
     <label>Tên hiển thị<input class="fld" id="lnkName" placeholder="Ví dụ: Nhạc ra sân khấu"></label>
-    <p class="hint">Nhận link file mp3 trực tiếp, Google Drive (đã mở chia sẻ), Dropbox và YouTube (link có ?t=30 sẽ phát từ giây 30). Link cần có mạng lúc chạy show.</p>
+    <p class="hint">Nhận link file mp3 trực tiếp, Google Drive (đã mở chia sẻ) và Dropbox. Link cần có mạng lúc chạy show.</p>
   </div>
   <div data-pane="lib" hidden>
     <div class="pkbar"><select class="fld" id="pickSrc" aria-label="Xem nhạc từ"></select><input class="fld" id="pickQ" type="search" placeholder="Tìm tên bài…" aria-label="Tìm trong kho nhạc"></div>
@@ -730,7 +728,7 @@ function libTools(t,rm){const id=esc(t.id),f=inAlb('fav',t.id);
 function trackHTML(t,tools){
   const on=isOn(t.id);
   const v=t.vol??100;
-  const tags=[t.kind==='yt'?'YouTube':t.kind==='url'?'link':'',v<100?v+'%':'',t.fin?'fade vào':'',t.fout===0?'dừng ngay':t.fout>0?'fade ra '+fadeLabel(t.fout):'',(t.in||t.out)?'đã cắt':'',t.endFade?'fade cuối':'',t.loop?'lặp':'',t.over?'chồng':''].filter(Boolean).map(x=>`<span class="tag">${x}</span>`).join('');
+  const tags=[t.kind==='yt'?'YouTube · không phát':t.kind==='url'?'link':'',v<100?v+'%':'',t.fin?'fade vào':'',t.fout===0?'dừng ngay':t.fout>0?'fade ra '+fadeLabel(t.fout):'',(t.in||t.out)?'đã cắt':'',t.endFade?'fade cuối':'',t.loop?'lặp':'',t.over?'chồng':''].filter(Boolean).map(x=>`<span class="tag">${x}</span>`).join('');
   return `<div class="trk"><button class="play${on?' on':''}" data-play="${esc(t.id)}" data-d="${segLen(t)}" aria-pressed="${on}"><span class="ic">${on?ICON.stop:ICON.play}</span><span class="nm">${esc(t.name)}${tags}</span><span class="du">${segLen(t)?fmt(segLen(t)):''}</span><span class="bar"></span></button>${tools||''}</div>`;
 }
 const visCols=()=>(cur.cols||[]).filter(c=>!c.hidden);
@@ -877,7 +875,7 @@ ${a.desc?`<p class="cdesc">${esc(a.desc)}</p>`:''}
 }
 
 /* ---------- playback ---------- */
-let wake=null,ytIv=null;
+let wake=null;
 const fadeLabel=s=>+s===0?'tắt ngay':String(s).replace('.',',')+' giây';
 const volOf=t=>Math.max(0,Math.min(1,(t.vol??100)/100));
 const fadeOf=(t,cap)=>t.fout!=null?t.fout:(cap?Math.min(fadeSec,cap):fadeSec);
@@ -924,26 +922,17 @@ const mainP=()=>playing||layers.values().next().value||null;
 function seekSeg(P,x){
   const r=P&&progress(P);if(!r||!r.d)return;
   const t=P.t;x=Math.max(0,Math.min(r.d-.05,x));const pos=(t.in||0)+x;
-  if(P.kind==='yt'){try{P.p.seekTo(pos,true)}catch{}return}
   const a=P.a;if(!a)return;try{a.currentTime=pos}catch{}
   if(P.ef&&!(t.endFade&&x>=r.d-t.endFade)){P.ef=false;clearInterval(P.fi);if(canVol)a.volume=volOf(t)}
 }
 function seekBy(sec){const P=mainP();const r=P&&progress(P);if(!r||!r.d)return;seekSeg(P,r.c+sec)}
 function togglePause(){
   const P=mainP();if(!P)return;
-  if(P.kind==='yt'){try{P.paused?P.p.playVideo():P.p.pauseVideo()}catch{}}
-  else{const a=P.a;if(!a)return;if(P.paused){if(canVol&&!P.ef){const v=volOf(P.t);a.volume=0;a.play().catch(()=>{});rampIn(P,a,v,.25)}else a.play().catch(()=>{})}else{clearInterval(P.fi);if(canVol&&!P.ef)a.volume=volOf(P.t);a.pause()}}
+  {const a=P.a;if(!a)return;if(P.paused){if(canVol&&!P.ef){const v=volOf(P.t);a.volume=0;a.play().catch(()=>{});rampIn(P,a,v,.25)}else a.play().catch(()=>{})}else{clearInterval(P.fi);if(canVol&&!P.ef)a.volume=volOf(P.t);a.pause()}}
   P.paused=!P.paused;paint();
 }
 function fadeOut(p,d){
   clearInterval(p.fi);clearInterval(p.w);
-  if(p.kind==='yt'){
-    const pl=p.p;clearInterval(ytIv);
-    if(!d){try{pl.stopVideo()}catch{}return}
-    let v=100;try{v=pl.getVolume()}catch{}const step=Math.max(v,1)/(d*1000/40);
-    ytIv=setInterval(()=>{v-=step;try{if(v<=0){clearInterval(ytIv);pl.stopVideo();pl.setVolume(100)}else pl.setVolume(v)}catch{clearInterval(ytIv)}},40);
-    return;
-  }
   const a=p.a;if(!a)return;a.onended=a.onerror=null;
   const kill=()=>{a.pause();a.removeAttribute('src');a.load()};
   if(!d||!canVol){kill();return}
@@ -957,7 +946,7 @@ async function srcFor(t){
   if(t.kind==='file'){let u=urls.get(t.key);if(!u){const b=await DB.getA(t.key);if(!b)throw new Error('missing');u=URL.createObjectURL(b);urls.set(t.key,u)}return u}
   return t.src;
 }
-function failMsg(e,t){return e&&e.message==='missing'?'Không thấy file trên máy này, hãy thêm lại bài':e&&e.message==='yt'?'Link YouTube chỉ chạy khi app mở từ trang web riêng (GitHub Pages) và có mạng':t.kind==='url'?'Không phát được link này':'Không phát được bài này'}
+function failMsg(e,t){return e&&e.message==='missing'?'Không thấy file trên máy này, hãy thêm lại bài':t.kind==='url'?'Không phát được link này':'Không phát được bài này'}
 async function playLayer(t){
   const L={tid:t.id,kind:'a',a:null,t};layers.set(t.id,L);paint();
   try{
@@ -972,33 +961,25 @@ async function toggle(tid){
   if(playing&&playing.tid===tid){stop();return}
   if(layers.has(tid)){stopLayer(tid);return}
   const f=findTrack(tid);if(!f)return;const t=f.t;
-  if(t.over&&t.kind!=='yt'){playLayer(t);return}
-  if(playing)stop(playing.kind==='yt'&&t.kind==='yt'?0:Math.min(fadeOf(playing.t),.5));
+  if(t.kind==='yt'){toast('App không còn phát YouTube. Hãy gỡ bài này và thêm file nhạc thay thế');return}
+  if(t.over){playLayer(t);return}
+  if(playing)stop(Math.min(fadeOf(playing.t),.5));
   const my=++tok;
   document.querySelectorAll(`.play[data-play="${CSS.escape(tid)}"]`).forEach(b=>b.classList.add('load'));
   try{
-    if(t.kind==='yt'){
-      const p=await yt();if(my!==tok)return;
-      clearInterval(ytIv);p.unMute();
-      const tv=Math.round(volOf(t)*100);p.setVolume(t.fin?0:tv);
-      if(t.fin){const t0=performance.now();ytIv=setInterval(()=>{const k=(performance.now()-t0)/(t.fin*1000);try{p.setVolume(Math.min(1,k)*tv)}catch{}if(k>=1)clearInterval(ytIv)},40)}
-      playing={tid,kind:'yt',p,t};paint();
-      p.loadVideoById({videoId:t.vid,startSeconds:t.in??t.start??0,...(t.out?{endSeconds:t.out}:{})});
-    }else{
-      const u=await srcFor(t);if(my!==tok)return;
-      const a=new Audio(u);a.preload='auto';
-      const P={tid,kind:'a',a,t};playing=P;paint();
-      a.onerror=()=>{if(playing===P){ended();toast(failMsg(null,t))}};
-      await seekTo(a,t.in);if(playing!==P)return;
-      armAudio(P,()=>{if(playing===P)ended()});
-      await a.play();
-    }
+    const u=await srcFor(t);if(my!==tok)return;
+    const a=new Audio(u);a.preload='auto';
+    const P={tid,kind:'a',a,t};playing=P;paint();
+    a.onerror=()=>{if(playing===P){ended();toast(failMsg(null,t))}};
+    await seekTo(a,t.in);if(playing!==P)return;
+    armAudio(P,()=>{if(playing===P)ended()});
+    await a.play();
     lockOn();
   }catch(e){if(my!==tok)return;playing=null;paint();toast(failMsg(e,t))}
 }
 function progress(P){
   let c=0,d=P.t.dur||0;
-  try{if(P.kind==='a'){if(!P.a)return null;c=P.a.currentTime;if(isFinite(P.a.duration)&&P.a.duration>0)d=P.a.duration}else{c=P.p.getCurrentTime()||0;d=P.p.getDuration()||d}}catch{}
+  if(!P.a)return null;try{c=P.a.currentTime;if(isFinite(P.a.duration)&&P.a.duration>0)d=P.a.duration}catch{}
   if(d&&!P.t.builtin&&Math.abs((P.t.dur||0)-d)>1){P.t.dur=d;save();saveLib()}
   const s0=P.t.in||0,s1=P.t.out?(d?Math.min(P.t.out,d):P.t.out):d;
   let cc=Math.max(0,c-s0);const dd=Math.max(0,(s1||0)-s0);
@@ -1021,23 +1002,6 @@ function tick(){
   }
   lpTick();
   requestAnimationFrame(tick);
-}
-let ytP=null,ytPr=null;
-function yt(){
-  if(ytP)return Promise.resolve(ytP);
-  return ytPr||=new Promise((res,rej)=>{
-    const fail=()=>{clearTimeout(to);ytPr=null;rej(new Error('yt'))};
-    const to=setTimeout(fail,12000);
-    const make=()=>{try{new YT.Player('yt',{width:240,height:135,playerVars:{playsinline:1,controls:0,disablekb:1},events:{
-      onReady:e=>{clearTimeout(to);ytP=e.target;res(ytP)},
-      onStateChange:e=>{if(e.data!==0||!playing||playing.kind!=='yt')return;const t=playing.t;
-        if(t.loop){try{e.target.loadVideoById({videoId:t.vid,startSeconds:t.in??t.start??0,...(t.out?{endSeconds:t.out}:{})})}catch{ended()}return}
-        ended()},
-      onError:()=>{if(playing&&playing.kind==='yt'){ended();toast('YouTube không cho phát video này')}}}})}catch{fail()}};
-    if(window.YT&&window.YT.Player){make();return}
-    window.onYouTubeIframeAPIReady=make;
-    const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=fail;document.head.appendChild(s);
-  });
 }
 
 /* ---------- adding music (to a row or to a library group) ---------- */
@@ -1066,9 +1030,6 @@ async function addFiles(tg,files){
 }
 function parseLink(u){
   let m;
-  if((m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/))){
-    const s=u.match(/[?&](?:t|start)=(\d+)/);return{kind:'yt',vid:m[1],start:s?+s[1]:0};
-  }
   if(/drive\.google\.com/.test(u)&&(m=u.match(/\/d\/([\w-]{20,})|[?&]id=([\w-]{20,})/)))return{kind:'url',src:'https://drive.google.com/uc?export=download&id='+(m[1]||m[2])};
   if(/dropbox\.com/.test(u)){try{const x=new URL(u);x.searchParams.delete('dl');x.searchParams.set('raw','1');return{kind:'url',src:x.toString()}}catch{}}
   return{kind:'url',src:u};
@@ -1144,7 +1105,7 @@ function lpMark(){
 function lpStop(){if(lp){const a=lp.a;if(a){a.onended=null;a.pause();a.removeAttribute('src');a.load()}lp=null}$('#lpv').hidden=true;lpMark()}
 async function lpOpen(t,force){
   if(!force&&lp&&lp.t.id===t.id){if(lp.a){lp.a.paused?lp.a.play().catch(()=>{}):lp.a.pause();setTimeout(lpMark,30)}return}
-  lpStop();if(t.kind==='yt'){toast('Link YouTube không nghe thử trong kho được, hãy bấm tên bài để phát');return}
+  lpStop();if(t.kind==='yt'){toast('App không còn phát YouTube');return}
   let list;try{list=t.srcs&&t.srcs.length?t.srcs:[await srcFor(t)]}catch(e){toast(failMsg(e,t));return}
   const L={t,a:null};lp=L;
   $('#lpName').textContent=t.name;$('#lpCur').textContent='Đang tải…';$('#lpLen').textContent='';$('#lpSeek').value=0;$('#lpv').hidden=false;lpMark();
@@ -1335,9 +1296,9 @@ async function pvPlay(from,to){
 function openTrim(t){
   ed={t,dur:t.dur||0,in:t.in??t.start??0,out:t.out||0,pk:null};
   const yt=t.kind==='yt';
-  $('#wave').hidden=$('#trBtns').hidden=$('#trLinks').hidden=yt;
+  $('#trim').hidden=yt;
   $('#tEndF').value=String(t.endFade||0);
-  $('#trHint').textContent=yt?'Với link YouTube: gõ giờ bắt đầu và kết thúc, ví dụ 1:05 hoặc 65.':'Bấm vào sóng nhạc để nghe từ chỗ đó; nghe tới điệp khúc thì bấm “Đặt đầu tại đây”. Kéo hai vạch Đầu và Cuối để chỉnh, thả tay là nghe thử. File gốc giữ nguyên.';
+  $('#trHint').textContent='Bấm vào sóng nhạc để nghe từ chỗ đó; nghe tới điệp khúc thì bấm “Đặt đầu tại đây”. Kéo hai vạch Đầu và Cuối để chỉnh, thả tay là nghe thử. File gốc giữ nguyên.';
   $('#wMsg').hidden=false;$('#wMsg').textContent=yt?'':'Đang vẽ sóng nhạc…';
   syncEd();
   if(yt)return;
@@ -1391,7 +1352,7 @@ $('#setOk').onclick=()=>{
   const v=+$('#sVol').value;if(v>=100)delete t.vol;else t.vol=v;
   const fi=+$('#sFin').value;if(fi)t.fin=fi;else delete t.fin;
   const fo=$('#sFout').value;if(fo==='')delete t.fout;else t.fout=+fo;
-  if(ed&&ed.t===t){
+  if(ed&&ed.t===t&&t.kind!=='yt'){
     const D=ed.dur||0;
     if(ed.in>.05)t.in=+ed.in.toFixed(2);else delete t.in;
     if(ed.out&&(!D||ed.out<D-.05))t.out=+ed.out.toFixed(2);else delete t.out;
@@ -1402,7 +1363,7 @@ $('#setOk').onclick=()=>{
   if($('#sLoop').checked)t.loop=true;else delete t.loop;
   if($('#sOver').checked&&t.kind!=='yt')t.over=true;else delete t.over;
   const P=playing&&playing.t===t?playing:[...layers.values()].find(L=>L.t===t);
-  if(P){if(P.kind==='a'&&P.a){P.a.loop=!!t.loop;if(canVol){clearInterval(P.fi);P.a.volume=volOf(t)}}else if(P.kind==='yt'){try{clearInterval(ytIv);P.p.setVolume(Math.round(volOf(t)*100))}catch{}}}
+  if(P){if(P.kind==='a'&&P.a){P.a.loop=!!t.loop;if(canVol){clearInterval(P.fi);P.a.volume=volOf(t)}}}
   save();saveLib();$('#setDlg').close();render();
 };
 $('#setDlg').addEventListener('close',()=>{pvStop();drag=null;ed=null});
@@ -1844,10 +1805,11 @@ $('#audIn').onchange=async e=>{const fs=[...e.target.files];const tg=addTo;$('#a
 $('#addOk').onclick=()=>{
   const T=target(addTo);if(!T)return;const u=$('#lnkUrl').value.trim();
   if(!/^https?:\/\//i.test(u)){toast('Link phải bắt đầu bằng http:// hoặc https://');return}
+  if(/(^|\.|\/)(youtube\.com|youtu\.be)\//i.test(u)){toast('App không phát link YouTube. Hãy tải nhạc về rồi thêm bằng file');return}
   const L=parseLink(u);
   let name=$('#lnkName').value.trim();
-  if(!name){try{name=decodeURIComponent(u.split('?')[0].split('/').filter(Boolean).pop()||'').replace(/\.[^.]+$/,'')}catch{}if(!name||L.kind!=='url'||/drive|dropbox/.test(u))name=L.kind==='yt'?'YouTube · '+L.vid:'Link nhạc'}
-  const t={id:uid(),name,url:u,dur:0,...L};if(T.over&&L.kind!=='yt')t.over=true;
+  if(!name){try{name=decodeURIComponent(u.split('?')[0].split('/').filter(Boolean).pop()||'').replace(/\.[^.]+$/,'')}catch{}if(!name||L.kind!=='url'||/drive|dropbox/.test(u))name='Link nhạc'}
+  const t={id:uid(),name,url:u,dur:0,...L};if(T.over)t.over=true;
   T.list.push(t);T.added&&T.added([t]);T.done();$('#addDlg').close();
 };
 $('#lnkUrl').addEventListener('keydown',e=>{if(e.key==='Enter')$('#addOk').click()});

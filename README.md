@@ -5,7 +5,7 @@ Một trang HTML duy nhất (`index.html`), không cần cài đặt hay build.
 - Bảng 4 cột: Thời gian · Nội dung · Script MC (ẩn/hiện được) · Nhạc
 - Bấm tên bài để phát, bấm lần nữa để dừng (có fade khi dừng, phím Esc dừng mọi nhạc)
 - Thanh đang phát: kéo hoặc bấm để tua (rê chuột xem trước thời điểm), lùi/tới 10 giây, tạm dừng / phát tiếp; phím ← → tua 5 giây (Shift: 15 giây), phím P tạm dừng
-- Thêm nhạc bằng file trong máy (lưu trong trình duyệt, chạy offline) hoặc link mp3 / Google Drive / Dropbox / YouTube (cần mạng)
+- Thêm nhạc bằng file trong máy (lưu trong trình duyệt, chạy offline) hoặc link mp3 / Google Drive / Dropbox (cần mạng)
 - Sửa kịch bản: chèn dòng trên/dưới (Ctrl/⌘+Enter), nhân bản dòng, tiêu đề phân đoạn, thêm cột riêng (Ánh sáng, LED, Phụ trách…) và ẩn/hiện cột, hoàn tác (Ctrl/⌘+Z), xuất lại ra Excel
 - Nhập kịch bản từ Excel (tự nhận cột Start, End, Category, Activities, Script, Note); file có nhiều trang cùng chương trình (vd TIMELINE + SCRIPT MC) được gộp thành một bảng đầy đủ
 - Kho nhạc sân khấu chia theo tình huống (lãnh đạo lên sân khấu, khai mạc, trao giải, mini game, suy nghĩ, hồi hộp, cảm xúc, nghi lễ cưới, nâng ly, cắt băng, nhạc nền, bế mạc) + nhóm tự tạo; nhóm "Hiệu ứng ngắn" tự phát chồng lên nhạc đang chạy
