@@ -50,6 +50,7 @@ button,input,select{font:inherit;color:inherit}
   <button class="btn edit-only" id="importBtn">Nhập Excel</button>
   <input type="file" id="xlsIn" accept=".xlsx,.xls,.xlsm,.csv" hidden>
   <button class="btn edit-only" id="colBtn">Cột</button>
+  <button class="btn edit-only" id="shareBtn">Chia sẻ</button>
   <button class="btn" id="libBtn" aria-expanded="false" aria-controls="lib">Kho nhạc</button>
   <button class="btn" id="themeBtn" title="Đổi giao diện sáng / tối"></button>
   <span class="sp"></span>
@@ -155,7 +156,7 @@ td.m.drop{outline:2px dashed var(--red);outline-offset:-5px}
     <p>Nhập file Excel kịch bản (có các cột như Start, End, Activities, Script) hoặc tự thêm từng dòng rồi gắn nhạc vào.</p>
     <div><button class="btn pri" data-imp>Nhập kịch bản Excel</button><button class="btn" data-addrow>Thêm dòng đầu tiên</button></div>
   </div>
-  <div class="rowbar edit-only" id="rowBar"><button class="btn addrow" id="addRow">+ Thêm dòng</button><button class="btn" id="addSec">+ Thêm tiêu đề phân đoạn</button><button class="btn" id="colBtn2">Thêm / ẩn cột</button><button class="btn" id="expXls">Xuất Excel</button></div>
+  <div class="rowbar edit-only" id="rowBar"><button class="btn addrow" id="addRow">+ Thêm dòng</button><button class="btn" id="addSec">+ Thêm tiêu đề phân đoạn</button><button class="btn" id="colBtn2">Thêm / ẩn cột</button><button class="btn" id="expXls">Xuất Excel</button><button class="btn pri" id="shareBtn2">Chia sẻ cho khách</button></div>
 </main>
 <div class="menu" id="rowMenu" hidden role="menu">
   <button data-m="above">Chèn dòng phía trên</button>
@@ -299,6 +300,7 @@ dialog label{display:block;font-size:14px;font-weight:500;margin-bottom:12px}
 .selbar b{margin-right:auto;font-size:14px}
 .selbar .btn{min-height:38px;font-size:14px}
 .sdel{margin-right:auto}
+textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
 .pi{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;width:100%;min-height:44px;padding:6px 12px;border:0;border-bottom:1px solid var(--rule);background:none;cursor:pointer;text-align:left;font-size:15px}
 .pi:hover{background:var(--soft)}
 .pi .ok{font-size:13px;font-weight:600;color:var(--red);white-space:nowrap}
@@ -392,6 +394,21 @@ dialog label{display:block;font-size:14px;font-weight:500;margin-bottom:12px}
   <div class="newalb"><input class="fld" id="colNew" maxlength="40" placeholder="Tên cột mới"><button type="button" class="btn" id="colAdd">Thêm cột</button></div>
   <div class="colsug" id="colSug"></div>
   <div class="drow"><button type="button" class="btn pri" data-close>Xong</button></div>
+</dialog>
+
+<dialog id="shareDlg">
+  <h2>Chia sẻ cho khách xem và nghe thử</h2>
+  <p class="sub">Tạo một file .html gồm kịch bản và các đoạn nhạc đã cắt. Gửi qua Zalo, email hoặc Google Drive; khách mở bằng trình duyệt, không cần cài đặt hay đăng nhập.</p>
+  <div id="shOpts">
+    <label>Tiêu đề<input class="fld" id="shTitle" maxlength="120"></label>
+    <label>Lời nhắn cho khách (không bắt buộc)<textarea class="fld" id="shNote" rows="3" placeholder="Ví dụ: Anh chị nghe thử và góp ý giúp em trước thứ Sáu nhé."></textarea></label>
+    <label class="bopt"><input type="checkbox" id="shScript" checked><span>Kèm lời dẫn MC</span></label>
+    <label class="bopt"><input type="checkbox" id="shCols"><span>Kèm các cột riêng (Ánh sáng, Phụ trách…)</span></label>
+    <label class="bopt"><input type="checkbox" id="shEmpty" checked><span>Kèm cả các dòng chưa có nhạc (để khách thấy toàn bộ chương trình)</span></label>
+    <label class="bopt"><input type="checkbox" id="shZip" checked><span>Nén nhạc cho nhẹ (MP3 128kbps, đủ để nghe thử)</span></label>
+  </div>
+  <div id="shProg" hidden><div class="prog"><i id="shBar"></i></div><p class="hint" id="shTxt"></p></div>
+  <div class="drow"><button type="button" class="btn" id="shCancel">Huỷ</button><button type="button" class="btn pri" id="shGo">Tạo file chia sẻ</button></div>
 </dialog>
 
 <dialog id="albDlg">
@@ -1303,6 +1320,130 @@ $('#colList').addEventListener('click',async e=>{
   snap('xoá cột “'+c.name+'”');cur.cols=cur.cols.filter(x=>x!==c);cur.rows.forEach(r=>{if(r.x)delete r.x[c.id]});save();render();renderCols();
   toast('Đã xoá cột “'+c.name+'”',{label:'Hoàn tác',fn:()=>{undo();renderCols()}});
 });
+
+/* ---------- share with the client: one self-contained .html ---------- */
+let lameP=null;
+function loadLame(){return lameP||=new Promise((res,rej)=>{
+  const tryLoad=(src,next)=>{const sc=document.createElement('script');sc.src=src;sc.onload=()=>window.lamejs?res(window.lamejs):next();sc.onerror=next;document.head.appendChild(sc)};
+  tryLoad('vendor/lame.min.js',()=>tryLoad('https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js',()=>{lameP=null;rej(new Error('lame'))}));
+})}
+function wavBlob(chs,sr){
+  const n=chs[0].length,c=chs.length,ab=new ArrayBuffer(44+n*c*2),v=new DataView(ab);
+  const W=(o,x)=>{for(let i=0;i<x.length;i++)v.setUint8(o+i,x.charCodeAt(i))};
+  W(0,'RIFF');v.setUint32(4,36+n*c*2,true);W(8,'WAVE');W(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,c,true);v.setUint32(24,sr,true);v.setUint32(28,sr*c*2,true);v.setUint16(32,c*2,true);v.setUint16(34,16,true);W(36,'data');v.setUint32(40,n*c*2,true);
+  let o=44;for(let i=0;i<n;i++)for(let k=0;k<c;k++){v.setInt16(o,chs[k][i],true);o+=2}
+  return new Blob([ab],{type:'audio/wav'});
+}
+const yieldUI=()=>new Promise(r=>setTimeout(r,0));
+async function clipAudio(t,blob,lame){
+  const cut=t.in||t.out||t.endFade||t.fin||(t.vol!=null&&t.vol<100);
+  if(!cut&&!lame)return blob;
+  const buf=await decode(await blob.arrayBuffer());
+  const sr=buf.sampleRate,a=Math.max(0,Math.floor((t.in||0)*sr)),b=Math.min(buf.length,t.out?Math.floor(t.out*sr):buf.length);
+  const nch=Math.min(2,buf.numberOfChannels),len=Math.max(0,b-a),vol=volOf(t);
+  const fi=Math.floor((t.fin||.02)*sr),fo=Math.floor((t.endFade||.05)*sr);
+  const out=[];for(let k=0;k<nch;k++){const src=buf.getChannelData(k),dst=new Int16Array(len);
+    for(let i=0;i<len;i++){let g=vol;if(i<fi)g*=i/fi;if(i>len-fo)g*=Math.max(0,(len-i)/fo);const x=Math.max(-1,Math.min(1,src[a+i]*g));dst[i]=x<0?x*32768:x*32767}
+    out.push(dst)}
+  if(!lame)return wavBlob(out,sr);
+  const enc=new lame.Mp3Encoder(nch,sr,128),parts=[],B=1152;
+  for(let i=0;i<len;i+=B){const l=out[0].subarray(i,i+B),r=nch>1?out[1].subarray(i,i+B):undefined;const m=nch>1?enc.encodeBuffer(l,r):enc.encodeBuffer(l);if(m.length)parts.push(new Int8Array(m));if(i%(B*400)===0)await yieldUI()}
+  const end=enc.flush();if(end.length)parts.push(new Int8Array(end));
+  return new Blob(parts,{type:'audio/mpeg'});
+}
+const toDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+function viewerHTML(d){
+  const e=esc,today=new Date(),dt=String(today.getDate()).padStart(2,'0')+'/'+String(today.getMonth()+1).padStart(2,'0')+'/'+today.getFullYear();
+  const body=d.rows.map(r=>{
+    if(r.sec)return `<h2 class="sec">${e(r.content)}</h2>`;
+    const mus=r.tracks.map(t=>t.src?`<figure><figcaption>${e(t.name)}${t.dur?` <span>· ${fmt(t.dur)}</span>`:''}</figcaption><audio controls preload="none" src="${t.src}"></audio></figure>`
+      :`<figure><figcaption>${e(t.name)} <span>· ${t.href?`<a href="${e(t.href)}" target="_blank" rel="noopener">nghe qua link</a>`:'chưa kèm file'}</span></figcaption></figure>`).join('');
+    return `<section class="m"><div class="t">${e(r.time||'')}</div><div class="c">${e(r.content||'')}</div>${r.xs.map(x=>`<div class="x"><b>${e(x.name)}:</b> ${e(x.val)}</div>`).join('')}${r.script?`<details><summary>Lời dẫn MC</summary><p>${e(r.script)}</p></details>`:''}${mus?`<div class="mus">${mus}</div>`:''}</section>`;
+  }).join('\n');
+  return `<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(d.title)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f4ef;--paper:#fffefb;--ink:#1b1a18;--mute:#6c675f;--rule:#e2ddd2;--red:#c8281c;--soft:#f3efe7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:36px 16px 64px}
+.kick{font-size:13px;font-weight:600;color:var(--red);margin:0 0 8px;letter-spacing:.02em}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.1;margin:0 0 8px}
+.meta{color:var(--mute);font-size:14px;margin:0}
+.note{background:var(--paper);border:1px solid var(--rule);border-left:3px solid var(--red);border-radius:10px;padding:14px 16px;white-space:pre-wrap;margin:18px 0 0}
+main{margin-top:26px}
+.m{background:var(--paper);border:1px solid var(--rule);border-radius:14px;padding:16px;margin:0 0 12px;display:grid;grid-template-columns:124px minmax(0,1fr);gap:6px 16px}
+.t{font-weight:700;font-variant-numeric:tabular-nums}
+.c{white-space:pre-wrap;font-weight:500}
+.x,details,.mus{grid-column:2}
+.x{font-size:14px;color:var(--mute)}.x b{color:var(--ink);font-weight:600}
+summary{cursor:pointer;color:var(--mute);font-size:14px}details p{white-space:pre-wrap;margin:8px 0 0;font-size:15px}
+.mus{display:grid;gap:8px;margin-top:6px}
+figure{margin:0;background:var(--soft);border-radius:10px;padding:10px 12px}
+figcaption{font-size:14px;font-weight:600;margin-bottom:6px;overflow-wrap:anywhere}figcaption span{font-weight:400;color:var(--mute)}
+audio{display:block;width:100%;height:40px}
+.sec{margin:30px 0 12px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--red)}
+footer{margin-top:36px;font-size:12px;color:var(--mute);text-align:center}
+@media(max-width:600px){.m{grid-template-columns:1fr}.x,details,.mus{grid-column:1}}
+</style></head><body><div class="wrap">
+<header><p class="kick">Kịch bản và nhạc dự kiến · bản nghe thử</p><h1>${e(d.title)}</h1><p class="meta">${d.nMoments} khoảnh khắc · ${d.nTracks} bài nhạc · cập nhật ${dt}</p>${d.note?`<p class="note">${e(d.note)}</p>`:''}</header>
+<main>
+${body}
+</main>
+<footer>Bản nghe thử để duyệt chương trình. Vui lòng không đăng tải công khai.</footer></div>
+<script>document.addEventListener('play',function(e){document.querySelectorAll('audio').forEach(function(a){if(a!==e.target)a.pause()})},true)<\/script>
+</body></html>`;
+}
+let shareJob=null;
+function openShare(){
+  $('#shTitle').value=cur.title;$('#shNote').value=LS.get('shNote','');
+  $('#shOpts').hidden=false;$('#shProg').hidden=true;$('#shGo').hidden=false;$('#shGo').disabled=false;$('#shCancel').textContent='Huỷ';
+  $('#shareDlg').showModal();
+}
+$('#shareBtn').onclick=openShare;$('#shareBtn2').onclick=openShare;
+$('#shCancel').onclick=()=>{if(shareJob){shareJob.cancel=true;$('#shTxt').textContent='Đang dừng…'}else $('#shareDlg').close()};
+$('#shareDlg').addEventListener('cancel',e=>{if(shareJob)e.preventDefault()});
+$('#shGo').onclick=async()=>{
+  if(shareJob)return;const J={cancel:false};shareJob=J;
+  const withScript=$('#shScript').checked,withCols=$('#shCols').checked,withEmpty=$('#shEmpty').checked,zip=$('#shZip').checked;
+  LS.set('shNote',$('#shNote').value);
+  $('#shOpts').hidden=true;$('#shProg').hidden=false;$('#shGo').hidden=true;$('#shCancel').textContent='Dừng';
+  const txt=m=>{$('#shTxt').textContent=m};
+  let lame=null;if(zip){txt('Đang chuẩn bị bộ nén nhạc…');try{lame=await loadLame()}catch{txt('Không tải được bộ nén, nhạc sẽ giữ định dạng gốc.');await new Promise(r=>setTimeout(r,800))}}
+  const cols=withCols?(cur.cols||[]).filter(c=>!c.hidden):[];
+  const all=cur.rows.flatMap(r=>r.tracks),total=all.length;let done=0,size=0,skipped=0;
+  const cache=new Map(),rows=[];
+  try{
+    for(const r of cur.rows){
+      if(J.cancel)throw new Error('cancel');
+      if(r.type==='sec'){rows.push({sec:true,content:r.content});continue}
+      if(!r.tracks.length&&!withEmpty)continue;
+      const tracks=[];
+      for(const t of r.tracks){
+        if(J.cancel)throw new Error('cancel');
+        txt(`Đang xử lý nhạc ${done+1}/${total}: ${t.name}`);$('#shBar').style.width=(done/Math.max(1,total)*100)+'%';
+        let src=null,href=null;
+        if(t.kind==='file'){
+          const k=[t.key,t.in||0,t.out||0,t.fin||0,t.endFade||0,t.vol??100].join('|');
+          if(!cache.has(k)){const b=await DB.getA(t.key);if(b){const c=await clipAudio(t,b,lame);size+=c.size;cache.set(k,await toDataURL(c))}else cache.set(k,null)}
+          src=cache.get(k);if(!src)skipped++;
+        }else{href=t.url||t.src||(t.vid?'https://youtu.be/'+t.vid:null);skipped++}
+        tracks.push({name:t.name,dur:segLen(t),src,href});done++;
+      }
+      rows.push({time:r.time,content:r.content,script:withScript?r.script:'',xs:cols.map(c=>({name:c.name,val:(r.x||{})[c.id]||''})).filter(x=>x.val),tracks});
+    }
+    $('#shBar').style.width='100%';txt('Đang đóng gói file…');await yieldUI();
+    const html=viewerHTML({title:$('#shTitle').value.trim()||cur.title,note:$('#shNote').value.trim(),rows,nMoments:rows.filter(r=>!r.sec).length,nTracks:total-skipped});
+    const blob=new Blob([html],{type:'text/html'});
+    const fn=(($('#shTitle').value.trim()||cur.title||'Kich ban')+' - nghe thu').replace(/[\\/:*?"<>|&#'·]/g,' ').replace(/\s+/g,' ').trim().slice(0,90)+'.html';
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    txt(`Đã tạo “${fn}” (${gb(blob.size)}).${skipped?` ${skipped} bài dạng link hoặc thiếu file không được kèm.`:''} Nếu không thấy file tải về, hãy mở app từ trang GitHub Pages.`);
+    $('#shCancel').textContent='Đóng';
+  }catch(err){
+    txt(err&&err.message==='cancel'?'Đã dừng.':'Có lỗi khi tạo file: '+(err&&err.message||err));$('#shCancel').textContent='Đóng';
+  }
+  shareJob=null;
+};
 
 /* ---------- export to Excel ---------- */
 $('#expXls').onclick=async()=>{

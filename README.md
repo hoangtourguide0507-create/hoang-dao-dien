@@ -12,8 +12,12 @@ Một trang HTML duy nhất (`index.html`), không cần cài đặt hay build.
 - Nhập hàng loạt: chọn hoặc kéo thả cả thư mục vài trăm bài, mỗi thư mục con thành một nhóm, tự bỏ bài trùng, hiện dung lượng còn trống
 - Cắt đoạn không phá file gốc: sóng nhạc, kéo vạch Đầu/Cuối, nghe và bấm "Đặt đầu/cuối tại đây", bỏ khoảng lặng, fade cuối đoạn
 - Tuỳ chỉnh từng bài: tên, âm lượng, to ngay từ đầu hoặc fade vào, tắt ngay hoặc fade ra khi dừng, lặp lại, phát chồng
+- Chia sẻ cho khách: xuất một file .html gồm kịch bản và các đoạn nhạc đã cắt (nén MP3), khách mở bằng trình duyệt để xem và nghe thử
 - Giao diện Sáng / Tối / Tự động (theo máy), mặc định Sáng
 - Nhiều show, tự lưu, chế độ "Khoá sửa" khi chạy show
 
 ## Đưa lên web
 Settings → Pages → Source: *Deploy from a branch* → Branch: `main` / `(root)` → Save.
+
+## Thư viện dùng kèm
+- `vendor/lame.min.js`: [lamejs](https://github.com/zhuker/lamejs), bộ mã hoá MP3 dựa trên LAME (lame.sourceforge.net), giấy phép LGPL — xem `vendor/LICENSE-lamejs.txt`.
