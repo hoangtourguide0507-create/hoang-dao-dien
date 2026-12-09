@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sổ Cue</title>
-<meta name="claude:search" content="Sổ Cue là bảng chạy nhạc cho đạo diễn và MC sự kiện: mỗi dòng là một khoảnh khắc trong kịch bản, có thời gian, nội dung, lời dẫn MC và nút phát nhạc. Người dùng nhập kịch bản từ Excel, gắn file nhạc hoặc link, bấm để phát và bấm lần nữa để dừng. Có kho nhạc sân khấu chia theo tình huống (lãnh đạo lên sân khấu, mini game, trao giải, hồi hộp…) cùng bộ hiệu ứng tạo sẵn như trống dồn, chũm chọe, boom, vỗ tay. Giao diện như tờ run-of-show in sẵn, nút đang phát sáng đỏ như đèn ON AIR.">
+<meta name="claude:search" content="Sổ Cue là bảng chạy nhạc cho đạo diễn và MC sự kiện: mỗi dòng là một khoảnh khắc trong kịch bản, có thời gian, nội dung, lời dẫn MC và nút phát nhạc. Người dùng nhập kịch bản từ Excel, gắn file nhạc hoặc link, bấm để phát và bấm lần nữa để dừng. Có kho nhạc sân khấu chia theo tình huống (lãnh đạo lên sân khấu, mini game, trao giải, hồi hộp…) và nhóm hiệu ứng ngắn (trống dồn, chũm chọe, vỗ tay…) dùng file của chính người dùng. Giao diện như tờ run-of-show in sẵn, nút đang phát sáng đỏ như đèn ON AIR.">
 <script>try{const m=JSON.parse(localStorage.getItem("socue.theme")||'"light"');if(m!=="auto")document.documentElement.dataset.theme=m}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -738,7 +738,7 @@ function headHTML(){return `<tr><th class="t">Thời gian</th><th class="c">Nộ
 const ACTS=`<div class="acts edit-only"><button data-up aria-label="Đưa dòng lên" title="Đưa lên">↑</button><button data-down aria-label="Đưa dòng xuống" title="Đưa xuống">↓</button><button data-menu aria-label="Thêm thao tác" title="Chèn, nhân bản, xoá">⋯</button></div>`;
 function rowHTML(r){
   const ce=live?'false':CE;
-  if(r.type==='sec'){const span=4+visCols().length;
+  if(r.type==='sec'){const span=3+($('#scriptTog').checked?1:0)+visCols().length;
     return `<tr class="sec" data-id="${esc(r.id)}"><td colspan="${span}" data-l="Phân đoạn"><div class="ed" contenteditable="${ce}" data-f="content" data-ph="Tên phân đoạn">${esc(r.content)}</div></td><td class="a" data-l="">${ACTS}</td></tr>`}
   const long=r.script.length>260||r.script.split('\n').length>4;
   return `<tr data-id="${esc(r.id)}">
@@ -774,7 +774,7 @@ const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMont
 function dateFromText(t){
   const m=String(t||'').match(/(?:^|\D)(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})(?!\d)/);
   if(!m)return null;const d=+m[1],mo=+m[2],y=+m[3];
-  if(mo<1||mo>12||d<1||d>31)return null;return y+'-'+pad2(mo)+'-'+pad2(d);
+  if(mo<1||mo>12||d<1||d>31||new Date(y,mo-1,d).getDate()!==d)return null;return y+'-'+pad2(mo)+'-'+pad2(d);
 }
 const dateOf=s=>s.date!=null?(s.date||null):dateFromText(s.title);
 const dayDiff=iso=>Math.round((new Date(iso+'T00:00')-new Date(todayISO()+'T00:00'))/864e5);
@@ -840,7 +840,7 @@ function renderLib(){
   if($('#lib').hidden)return;
   document.querySelectorAll('[data-ltab]').forEach(b=>{b.classList.toggle('on',b.dataset.ltab===libTab);b.setAttribute('aria-selected',b.dataset.ltab===libTab)});
   const nf=(lib.alb.fav||[]).length;$('#ltabAlb').textContent='Album'+(nf?' · '+nf+' ♥':'');
-  const q=$('#libQ').value.trim().toLowerCase();
+  const q=fold($('#libQ').value);
   if(libTab==='alb'){renderAlbums(q);return}
   storeLine();
   const total=Object.values(lib.tracks).reduce((a,x)=>a+x.length,0);
@@ -851,8 +851,8 @@ function renderLib(){
   $('#libList').innerHTML=bar+cmNote+allCats().map(c=>{
     const all=catList(c);
     if(c.id==='mine'&&!all.length&&!q)return'';
-    const hitCat=!q||c.name.toLowerCase().includes(q)||(c.desc||'').toLowerCase().includes(q);
-    const list=hitCat?all:all.filter(t=>t.name.toLowerCase().includes(q));
+    const hitCat=!q||fold(c.name).includes(q)||fold(c.desc).includes(q);
+    const list=hitCat?all:all.filter(t=>fold(t.name).includes(q));
     if(q&&!hitCat&&!list.length)return'';
     const open=q||openCats.has(c.id);
     return `<details class="cat" data-cat="${esc(c.id)}"${open?' open':''}><summary>${esc(c.name)}<span class="n">${all.length?all.length+' bài':'trống'}</span></summary>
@@ -865,8 +865,8 @@ function renderAlbums(q){
   $('#libList').innerHTML=allAlbs().map(a=>{
     const ids=albItems(a.id),all=ids.map(libTrack).filter(Boolean);
     if(all.length!==ids.length){lib.alb[a.id]=all.map(t=>t.id);saveLib()}
-    const hitA=!q||a.name.toLowerCase().includes(q);
-    const list=hitA?all:all.filter(t=>t.name.toLowerCase().includes(q));
+    const hitA=!q||fold(a.name).includes(q);
+    const list=hitA?all:all.filter(t=>fold(t.name).includes(q));
     if(q&&!hitA&&!list.length)return'';
     const open=q||openCats.has(a.id);
     return `<details class="cat" data-albd="${esc(a.id)}"${open?' open':''}><summary>${a.id==='fav'?'♥ ':''}${esc(a.name)}<span class="n">${all.length?all.length+' bài':'trống'}</span></summary>
@@ -898,7 +898,8 @@ function armAudio(P,done){
   },25);
 }
 const isOn=tid=>(!!playing&&playing.tid===tid)||layers.has(tid);
-async function lockOn(){try{if(!wake)wake=await navigator.wakeLock?.request('screen')}catch{}}
+async function lockOn(){try{if(!wake||wake.released)wake=await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(playing||layers.size))lockOn()});
 function lockOff(){if(playing||layers.size)return;try{wake?.release()}catch{}wake=null}
 function paint(){
   document.querySelectorAll('.play').forEach(b=>{
@@ -1013,7 +1014,7 @@ function tick(){
   if(skDrag&&skDrag.P!==nowP){skDrag=null;$('#nowSeek').classList.remove('drag');$('#seekTip').hidden=true}
   if(s){
     const p=skDrag&&s.d?skDrag.f:s.p,c=skDrag&&s.d?skDrag.f*s.d:s.c;
-    $('#nowTime').textContent=(nowP&&nowP.paused?'Tạm dừng · ':'')+(s.d?`${fmt(c)} / ${fmt(s.d)} · còn ${fmt(s.d-c)}`:fmt(c));
+    $('#nowTime').textContent=(nowP&&nowP.paused?'Tạm dừng · ':'')+(s.d?`${fmt(Math.floor(c))} / ${fmt(s.d)} · còn ${fmt(s.d-Math.floor(c))}`:fmt(Math.floor(c)));
     $('#nowBar').style.width=(p*100)+'%';$('#nowKnob').style.left=(p*100)+'%';
     const sk=$('#nowSeek');sk.classList.toggle('nod',!s.d);sk.setAttribute('aria-valuemax',Math.round(s.d));sk.setAttribute('aria-valuenow',Math.round(c));sk.setAttribute('aria-valuetext',fmt(c)+' trên '+fmt(s.d));
     if(skDrag){const tp=$('#seekTip');tp.hidden=false;tp.textContent=fmt(c);tp.style.left=(p*100)+'%'}
@@ -1027,10 +1028,14 @@ function yt(){
   return ytPr||=new Promise((res,rej)=>{
     const fail=()=>{clearTimeout(to);ytPr=null;rej(new Error('yt'))};
     const to=setTimeout(fail,12000);
-    window.onYouTubeIframeAPIReady=()=>{new YT.Player('yt',{width:240,height:135,playerVars:{playsinline:1,controls:0,disablekb:1},events:{
+    const make=()=>{try{new YT.Player('yt',{width:240,height:135,playerVars:{playsinline:1,controls:0,disablekb:1},events:{
       onReady:e=>{clearTimeout(to);ytP=e.target;res(ytP)},
-      onStateChange:e=>{if(e.data===0&&playing&&playing.kind==='yt')ended()},
-      onError:()=>{if(playing&&playing.kind==='yt'){ended();toast('YouTube không cho phát video này')}}}})};
+      onStateChange:e=>{if(e.data!==0||!playing||playing.kind!=='yt')return;const t=playing.t;
+        if(t.loop){try{e.target.loadVideoById({videoId:t.vid,startSeconds:t.in??t.start??0,...(t.out?{endSeconds:t.out}:{})})}catch{ended()}return}
+        ended()},
+      onError:()=>{if(playing&&playing.kind==='yt'){ended();toast('YouTube không cho phát video này')}}}})}catch{fail()}};
+    if(window.YT&&window.YT.Player){make();return}
+    window.onYouTubeIframeAPIReady=make;
     const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=fail;document.head.appendChild(s);
   });
 }
@@ -1052,7 +1057,7 @@ async function addFiles(tg,files){
   toast(`Đang thêm ${list.length} bài…`);
   let n=0;
   for(const f of list){
-    const t={id:uid(),kind:'file',name:f.name.replace(/\.[^.]+$/,''),key:uid(),dur:0};if(T.over)t.over=true;
+    const t={id:uid(),kind:'file',name:f.name.replace(/\.[^.]+$/,''),key:uid(),dur:0,size:f.size};if(T.over)t.over=true;
     try{await DB.putA(t.key,new Blob([f],{type:f.type||'audio/mpeg'}))}catch{toast('Không lưu được file '+f.name+' (máy hết dung lượng?)');continue}
     const u=URL.createObjectURL(f);urls.set(t.key,u);t.dur=await probe(u);
     T.list.push(t);T.added&&T.added([t]);n++;
@@ -1097,8 +1102,8 @@ function renderPick(){
   const srcs=pickSources(),sel=$('#pickSrc');
   let v=sel.value||LS.get('pickSrc','');if(!srcs.some(x=>x.v===v))v=(srcs.find(x=>x.v==='alb:fav')||srcs[0]).v;
   sel.innerHTML=srcs.map(x=>`<option value="${esc(x.v)}"${x.v===v?' selected':''}>${esc(x.label)}</option>`).join('');
-  const q=$('#pickQ').value.trim().toLowerCase();
-  const items=srcs.find(x=>x.v===v).items.filter(({t})=>!q||t.name.toLowerCase().includes(q));
+  const q=fold($('#pickQ').value);
+  const items=srcs.find(x=>x.v===v).items.filter(({t})=>!q||fold(t.name).includes(q));
   $('#pickList').innerHTML=items.map(({t,c})=>{const ad=pickAdded.has(t.id);
     const meta=[c&&v!=='cat:'+c.id?c.name:'',t.in||t.out?'đã cắt':'',t.loop?'lặp':segLen(t)?fmt(segLen(t)):''].filter(Boolean).join(' · ');
     return `<div class="prow${ad?' added':''}"><button type="button" class="x set${lp&&lp.t.id===t.id?' pvon':''}" data-prev="${esc(t.id)}" aria-label="Nghe thử ${esc(t.name)}" title="Nghe thử">${HEADP}</button><div><div class="pn" title="${esc(t.name)}">${esc(t.name)}</div><div class="pm">${esc(meta)}</div></div><button type="button" class="btn padd" data-pick="${esc(t.id)}">${ad?'Bỏ':'Thêm'}</button></div>`}).join('')
@@ -1381,16 +1386,16 @@ $('#setDel').onclick=()=>{
 $('#sVol').addEventListener('input',e=>$('#sVolOut').textContent=e.target.value+'%');
 $('#setOk').onclick=()=>{
   const f=findTrack(setId);if(!f)return;const t=f.t;
+  if(ed&&ed.t===t){const end=ed.out||ed.dur||0;if(end&&ed.in>=end-.3){toast('Điểm đầu phải trước điểm cuối');return}}
   const name=$('#sName').value.trim();if(name)t.name=name;
   const v=+$('#sVol').value;if(v>=100)delete t.vol;else t.vol=v;
   const fi=+$('#sFin').value;if(fi)t.fin=fi;else delete t.fin;
   const fo=$('#sFout').value;if(fo==='')delete t.fout;else t.fout=+fo;
   if(ed&&ed.t===t){
-    const D=ed.dur||0,end=ed.out||D;
-    if(end&&ed.in>=end-.3){toast('Điểm đầu phải trước điểm cuối');return}
+    const D=ed.dur||0;
     if(ed.in>.05)t.in=+ed.in.toFixed(2);else delete t.in;
     if(ed.out&&(!D||ed.out<D-.05))t.out=+ed.out.toFixed(2);else delete t.out;
-    if(t.in!=null)delete t.start;
+    delete t.start;
     const ef=+$('#tEndF').value;if(ef)t.endFade=ef;else delete t.endFade;
     if(D&&!t.dur)t.dur=D;
   }
@@ -1653,7 +1658,7 @@ async function buildShare(J){
       let src=null,href=null;
       if(t.kind==='file'){
         const k=[t.key,t.in||0,t.out||0,t.fin||0,t.endFade||0,t.vol??100].join('|');
-        if(!cache.has(k)){const b=await DB.getA(t.key);if(b){const c=await clipAudio(t,b,lame);cache.set(k,await toDataURL(c))}else cache.set(k,null)}
+        if(!cache.has(k)){const b=await DB.getA(t.key);if(b){let c;try{c=await clipAudio(t,b,lame)}catch{c=b}cache.set(k,await toDataURL(c))}else cache.set(k,null)}
         src=cache.get(k);if(!src)skipped++;
       }else{href=t.url||t.src||(t.vid?'https://youtu.be/'+t.vid:null);skipped++}
       tracks.push({name:t.name,dur:segLen(t),src,href});done++;
@@ -1847,7 +1852,7 @@ $('#addOk').onclick=()=>{
 };
 $('#lnkUrl').addEventListener('keydown',e=>{if(e.key==='Enter')$('#addOk').click()});
 $('#lnkName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#addOk').click()});
-$('#scriptTog').onchange=e=>{document.body.classList.toggle('noscript',!e.target.checked);LS.set('script',e.target.checked)};
+$('#scriptTog').onchange=e=>{document.body.classList.toggle('noscript',!e.target.checked);LS.set('script',e.target.checked);render()};
 $('#liveTog').onchange=e=>{live=e.target.checked;LS.set('live',live);render()};
 $('#fadeSel').onchange=e=>{fadeSec=+e.target.value;LS.set('fade',fadeSec)};
 $('#stopAll').onclick=stopAll;$('#nowStop').onclick=stopAll;
@@ -1883,6 +1888,9 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='p'||e.key==='P'){e.preventDefault();togglePause()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(playing||layers.size){e.preventDefault();stopAll()}if(document.activeElement&&document.activeElement.isContentEditable)document.activeElement.blur()}});
+const hasFiles=e=>!!e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
+document.addEventListener('dragover',e=>{if(e.defaultPrevented||!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect='none'});
+document.addEventListener('drop',e=>{if(!e.defaultPrevented&&hasFiles(e))e.preventDefault()});
 window.addEventListener('beforeunload',e=>{if(playing||layers.size){e.preventDefault();e.returnValue=''}});
 
 /* ---------- theme ---------- */
