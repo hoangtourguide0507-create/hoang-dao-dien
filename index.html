@@ -582,6 +582,49 @@ function parseSheet(aoa){
   }
   return{title,rows};
 }
+/* gộp nhiều trang cùng một chương trình (vd TIMELINE + SCRIPT MC) thành một bảng đầy đủ */
+const normT=s=>String(s||'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+function sameRow(a,b){
+  if(a.time!==b.time)return false;
+  const x=normT((a.content||'').split('\n')[0]),y=normT((b.content||'').split('\n')[0]);
+  if(!x||!y)return !x&&!y&&normT(a.script)===normT(b.script);
+  return x===y||(a.time&&(x.includes(y)||y.includes(x)));
+}
+function unionLines(base,add){
+  const out=base.slice();
+  for(const l of add){
+    const n=normT(l);if(!n)continue;
+    const i=out.findIndex(o=>{const m=normT(o);return m===n||(Math.min(m.length,n.length)>=6&&(m.startsWith(n)||n.startsWith(m)))});
+    if(i<0)out.push(l);else if(n.length>normT(out[i]).length)out[i]=l;
+  }
+  return out;
+}
+function mergeRow(a,b){
+  const lines=unionLines((a.content||'').split('\n').filter(Boolean),(b.content||'').split('\n').filter(Boolean));
+  const inC=t=>{const n=normT(t);return lines.some(l=>normT(l).includes(n))};
+  const sc=[a.script,b.script].filter(t=>t&&!inC(t));
+  const scr=sc.filter((t,i)=>!sc.some((u,j)=>j!==i&&normT(u).includes(normT(t))&&(normT(u)!==normT(t)||j<i)));
+  return{time:a.time||b.time,content:lines.join('\n'),script:scr.join('\n\n')};
+}
+function mergeSheets(list){
+  const sc=r=>r.rows.filter(x=>x.script).length*1000+r.rows.length;
+  const ord=list.slice().sort((p,q)=>sc(q)-sc(p));
+  let rows=ord[0].rows.map(r=>({...r}));
+  for(const o of ord.slice(1)){
+    const A=rows,B=o.rows,n=A.length,m=B.length;
+    const L=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+    for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=sameRow(A[i],B[j])?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+    const out=[];let i=0,j=0;
+    while(i<n||j<m){
+      if(i<n&&j<m&&sameRow(A[i],B[j])){out.push(mergeRow(A[i],B[j]));i++;j++}
+      else if(j>=m||(i<n&&L[i+1][j]>=L[i][j+1])){out.push(A[i]);i++}
+      else{out.push({...B[j]});j++}
+    }
+    rows=out;
+  }
+  return{title:ord[0].title||list.map(r=>r.title).find(Boolean)||'',rows};
+}
+function overlap(a,b){let k=0;for(const r of a.rows)if(r.time&&b.rows.some(x=>sameRow(r,x)))k++;return k/Math.max(1,Math.min(a.rows.length,b.rows.length))}
 /*PARSE-END*/
 
 /* ---------- state ---------- */
@@ -1211,9 +1254,13 @@ async function readExcel(file){
   if(!sheets.length){toast('Không tìm thấy bảng kịch bản (cần cột Start/Thời gian và Activities/Nội dung)');return}
   const score=s=>s.res.rows.filter(r=>r.script).length*1000+s.res.rows.length;
   let best=0;sheets.forEach((s,i)=>{if(score(s)>score(sheets[best]))best=i});
+  if(sheets.length>1){
+    const same=sheets.filter(s=>s===sheets[best]||overlap(s.res,sheets[best].res)>=.4);
+    if(same.length>1){sheets.unshift({name:'Gộp '+same.map(s=>s.name).join(' + '),merged:true,res:mergeSheets(same.map(s=>s.res))});best=0}
+  }
   imp={sheets,file:file.name};
   $('#impSub').textContent=file.name;
-  $('#impSheet').innerHTML=sheets.map((s,i)=>`<option value="${i}"${i===best?' selected':''}>${esc(s.name)} · ${s.res.rows.length} dòng${s.res.rows.some(r=>r.script)?' · có script MC':''}</option>`).join('');
+  $('#impSheet').innerHTML=sheets.map((s,i)=>`<option value="${i}"${i===best?' selected':''}>${esc(s.name)} · ${s.res.rows.length} dòng${s.res.rows.some(r=>r.script)?' · có script MC':''}${s.merged?' (đầy đủ nhất)':''}</option>`).join('');
   $('#impTitle').value=sheets[best].res.title||file.name.replace(/\.[^.]+$/,'');
   preview();$('#impDlg').showModal();
 }
