@@ -30,6 +30,8 @@ App tải trang nghe thử lên máy chủ nhỏ trên tài khoản Cloudflare c
 5. **Tạo mã bí mật:** mở app → **Chia sẻ** → **Cài đặt và quản lý link** → bấm **Tạo mã ngẫu nhiên** → **Chép mã**. Trong Cloudflare: Worker → **Settings** → **Variables and Secrets** → **Add** → Type: **Secret**, Name: `SHARE_KEY`, Value: dán mã → Save/Deploy.
 6. **Kết nối app:** chép địa chỉ Worker (dạng `https://socue-share.<tên>.workers.dev`) dán vào ô **Địa chỉ máy chủ** trong app → **Lưu và kiểm tra**. Thấy "Kết nối thành công" là xong.
 
+Link gửi khách có thể mang tên miền riêng: điền ô **Mẫu link gửi khách**, ví dụ `https://event.mcthienan.com/nghe/?` (trang `nghe/` nằm trong repo website `mcthienan`).
+
 Từ đó: **Chia sẻ** → **Tạo link chia sẻ** → link được chép sẵn, dán vào Zalo gửi khách. Link tự hết hạn theo số ngày bạn chọn; xoá sớm trong **Cài đặt và quản lý link**. Mỗi trang tối đa 24 MB.
 
 ## Thư viện dùng kèm
