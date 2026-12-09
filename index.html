@@ -49,6 +49,7 @@ button,input,select{font:inherit;color:inherit}
   <button class="btn edit-only" id="newShow">+ Show mới</button>
   <button class="btn edit-only" id="importBtn">Nhập Excel</button>
   <input type="file" id="xlsIn" accept=".xlsx,.xls,.xlsm,.csv" hidden>
+  <button class="btn edit-only" id="colBtn">Cột</button>
   <button class="btn" id="libBtn" aria-expanded="false" aria-controls="lib">Kho nhạc</button>
   <button class="btn" id="themeBtn" title="Đổi giao diện sáng / tối"></button>
   <span class="sp"></span>
@@ -80,12 +81,30 @@ table{width:100%;border-collapse:separate;border-spacing:0;background:var(--pape
 th{text-align:left;font-size:13px;font-weight:600;color:var(--mute);padding:10px 12px;border-bottom:1px solid var(--rule);background:var(--soft)}
 td{vertical-align:top;padding:12px;border-bottom:1px solid var(--rule);transition:background .2s}
 tbody tr:last-child td{border-bottom:0}
-th.t{width:136px;min-width:132px}th.s{width:34%}th.m{width:340px}th.a{width:56px}th.c{min-width:190px}
+th.t{width:150px;min-width:150px}th.s{width:34%;min-width:280px}th.m{width:340px;min-width:300px}th.a{width:56px}th.c{min-width:190px}
 .ed{outline:none;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:6px;padding:2px 4px;margin:-2px -4px;min-height:1.55em}
 .ed:empty::before{content:attr(data-ph);color:var(--mute);opacity:.7}
 .live .ed:empty::before{content:none}
 body:not(.live) .ed:hover,.ed:focus{background:var(--soft)}
-td.t .ed{font-weight:600;font-variant-numeric:tabular-nums}
+td.t .ed{font-weight:600;font-variant-numeric:tabular-nums;white-space:pre}
+th.xc,td.xc{min-width:150px}
+.tw{overflow-x:auto;border:1px solid var(--rule);border-radius:14px;background:var(--paper)}
+.tw table{border:0;border-radius:0}
+tr.sec td{background:var(--soft);padding-top:10px;padding-bottom:10px}
+tr.sec .ed{font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.02em}
+tr.sec .acts{flex-direction:row;justify-content:flex-end}
+.rowbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.menu{position:absolute;z-index:30;min-width:230px;background:var(--paper);border:1px solid var(--rule);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.16);padding:6px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:14px;min-height:40px}
+.menu button:hover,.menu button:focus-visible{background:var(--soft)}
+.menu hr{border:0;border-top:1px solid var(--rule);margin:4px 0}
+.menu .danger{color:var(--red)}
+.toast.act{pointer-events:auto;display:flex;gap:14px;align-items:center}
+.toast button{border:0;background:none;color:var(--red);font-weight:700;cursor:pointer;font-size:14px;padding:4px 0}
+.colrow{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
+.colrow input[type=checkbox]{width:20px;height:20px;accent-color:var(--red);margin:0}
+.colrow .fld{margin:0;min-height:40px}
+.colsug{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
 td.s .ed{font-size:15px}
 .clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .ed.clamp:focus{display:block}
@@ -119,7 +138,7 @@ td.m.drop{outline:2px dashed var(--red);outline-offset:-5px}
 .acts button{width:40px;height:34px;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--mute);display:grid;place-items:center;font-size:16px}
 .acts button:hover{background:var(--soft);color:var(--ink)}
 .acts svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
-.addrow{margin-top:12px}
+.addrow{margin:0}
 .empty{background:var(--paper);border:1px dashed var(--rule);border-radius:14px;padding:clamp(28px,6vw,64px);text-align:center}
 .empty h2{margin:0 0 6px;font-size:22px}
 .empty p{margin:0 auto 18px;color:var(--mute);max-width:52ch}
@@ -127,17 +146,25 @@ td.m.drop{outline:2px dashed var(--red);outline-offset:-5px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:4px 12px;padding-inline-start:calc(12px + 6.5em);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mute);font-size:12px;padding-top:3px}.stack td:empty{display:none}.acts{flex-direction:row}.sw select{max-width:110px}}
 </style>
 <main class="sheet">
-  <table class="stack" id="tbl">
-    <thead><tr><th class="t">Thời gian</th><th class="c">Nội dung</th><th class="s">Script MC</th><th class="m">Nhạc</th><th class="a"><span class="vh">Thao tác</span></th></tr></thead>
+  <div class="tw" id="tw"><table class="stack" id="tbl">
+    <thead id="thead"></thead>
     <tbody id="rows"></tbody>
-  </table>
+  </table></div>
   <div class="empty" id="empty" hidden>
     <h2>Chưa có khoảnh khắc nào</h2>
     <p>Nhập file Excel kịch bản (có các cột như Start, End, Activities, Script) hoặc tự thêm từng dòng rồi gắn nhạc vào.</p>
     <div><button class="btn pri" data-imp>Nhập kịch bản Excel</button><button class="btn" data-addrow>Thêm dòng đầu tiên</button></div>
   </div>
-  <button class="btn edit-only addrow" id="addRow">+ Thêm dòng</button>
+  <div class="rowbar edit-only" id="rowBar"><button class="btn addrow" id="addRow">+ Thêm dòng</button><button class="btn" id="addSec">+ Thêm tiêu đề phân đoạn</button><button class="btn" id="colBtn2">Thêm / ẩn cột</button><button class="btn" id="expXls">Xuất Excel</button></div>
 </main>
+<div class="menu" id="rowMenu" hidden role="menu">
+  <button data-m="above">Chèn dòng phía trên</button>
+  <button data-m="below">Chèn dòng phía dưới <small style="color:var(--mute)">· Ctrl/⌘ + Enter</small></button>
+  <button data-m="secabove">Chèn tiêu đề phân đoạn phía trên</button>
+  <button data-m="dup">Nhân bản dòng (không kèm nhạc)</button>
+  <button data-m="dupm">Nhân bản dòng kèm nhạc</button>
+  <hr><button data-m="del" class="danger">Xoá dòng</button>
+</div>
 
 <style>
 .lib{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);z-index:8;background:var(--paper);border-left:1px solid var(--rule);box-shadow:-14px 0 36px rgba(0,0,0,.14);display:flex;flex-direction:column}
@@ -382,6 +409,15 @@ dialog label{display:block;font-size:14px;font-weight:500;margin-bottom:12px}
   <div class="drow"><button type="button" class="btn pri" data-close>Đóng</button></div>
 </dialog>
 
+<dialog id="colDlg">
+  <h2>Cột trong kịch bản</h2>
+  <p class="sub">Thêm cột riêng như Ánh sáng, LED, Phụ trách. Bỏ chọn để ẩn cột cho đỡ rối, dữ liệu vẫn giữ.</p>
+  <div id="colList"></div>
+  <div class="newalb"><input class="fld" id="colNew" maxlength="40" placeholder="Tên cột mới"><button type="button" class="btn" id="colAdd">Thêm cột</button></div>
+  <div class="colsug" id="colSug"></div>
+  <div class="drow"><button type="button" class="btn pri" data-close>Xong</button></div>
+</dialog>
+
 <dialog id="albDlg">
   <h2>Lưu vào album</h2>
   <p class="sub" id="albFor"></p>
@@ -545,6 +581,7 @@ const DB={
   put:async o=>{if(idb)return tx('shows','readwrite',s=>s.put(o));mem.shows.set(o.id,o)},
   del:async id=>{if(idb)return tx('shows','readwrite',s=>s.delete(id));mem.shows.delete(id)},
   putA:async(k,b)=>{if(idb)return tx('audio','readwrite',s=>s.put(b,k));mem.audio.set(k,b)},
+  keysA:async()=>idb?tx('audio','readonly',s=>s.getAllKeys()):[...mem.audio.keys()],
   getA:async k=>idb?tx('audio','readonly',s=>s.get(k)):mem.audio.get(k),
   delA:async k=>{if(idb)return tx('audio','readwrite',s=>s.delete(k));mem.audio.delete(k)},
   getLib:async()=>idb?tx('lib','readonly',s=>s.get('lib')):mem.lib,
@@ -622,7 +659,7 @@ function findTrack(tid){
 function keyInUse(k){return shows.some(s=>s.rows.some(r=>r.tracks.some(t=>t.key===k)))||Object.values(lib.tracks).some(a=>a.some(t=>t.key===k))}
 function gc(keys){for(const k of keys)if(k&&!keyInUse(k)){DB.delA(k).catch(()=>{});const u=urls.get(k);if(u){URL.revokeObjectURL(u);urls.delete(k)}}}
 let toastT;
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3200)}
+function toast(m,act){const t=$('#toast');t.textContent=m;t.classList.toggle('act',!!act);if(act){const b=document.createElement('button');b.textContent=act.label;b.onclick=()=>{t.classList.remove('show','act');act.fn()};t.appendChild(b)}t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show','act'),act?6000:3200)}
 
 /* ---------- render ---------- */
 const tb=(attr,label,icon,cls='')=>`<button class="x edit-only ${cls}" ${attr} aria-label="${esc(label)}" title="${esc(label)}">${icon}</button>`;
@@ -635,26 +672,33 @@ function trackHTML(t,tools){
   const tags=[t.kind==='yt'?'YouTube':t.kind==='url'?'link':'',v<100?v+'%':'',t.fin?'fade vào':'',t.fout===0?'dừng ngay':t.fout>0?'fade ra '+fadeLabel(t.fout):'',(t.in||t.out)?'đã cắt':'',t.endFade?'fade cuối':'',t.loop?'lặp':'',t.over?'chồng':''].filter(Boolean).map(x=>`<span class="tag">${x}</span>`).join('');
   return `<div class="trk"><button class="play${on?' on':''}" data-play="${esc(t.id)}" data-d="${segLen(t)}" aria-pressed="${on}"><span class="ic">${on?ICON.stop:ICON.play}</span><span class="nm">${esc(t.name)}${tags}</span><span class="du">${segLen(t)?fmt(segLen(t)):''}</span><span class="bar"></span></button>${tools||''}</div>`;
 }
+const visCols=()=>(cur.cols||[]).filter(c=>!c.hidden);
+function headHTML(){return `<tr><th class="t">Thời gian</th><th class="c">Nội dung</th><th class="s">Script MC</th>${visCols().map(c=>`<th class="xc">${esc(c.name)}</th>`).join('')}<th class="m">Nhạc</th><th class="a"><span class="vh">Thao tác</span></th></tr>`}
+const ACTS=`<div class="acts edit-only"><button data-up aria-label="Đưa dòng lên" title="Đưa lên">↑</button><button data-down aria-label="Đưa dòng xuống" title="Đưa xuống">↓</button><button data-menu aria-label="Thêm thao tác" title="Chèn, nhân bản, xoá">⋯</button></div>`;
 function rowHTML(r){
   const ce=live?'false':CE;
+  if(r.type==='sec'){const span=4+visCols().length;
+    return `<tr class="sec" data-id="${esc(r.id)}"><td colspan="${span}" data-l="Phân đoạn"><div class="ed" contenteditable="${ce}" data-f="content" data-ph="Tên phân đoạn">${esc(r.content)}</div></td><td class="a" data-l="">${ACTS}</td></tr>`}
   const long=r.script.length>260||r.script.split('\n').length>4;
   return `<tr data-id="${esc(r.id)}">
-<td class="t"><div class="ed" contenteditable="${ce}" data-f="time" data-ph="Giờ">${esc(r.time)}</div></td>
-<td class="c"><div class="ed" contenteditable="${ce}" data-f="content" data-ph="Nội dung">${esc(r.content)}</div></td>
-<td class="s"><div class="ed${long?' clamp':''}" contenteditable="${ce}" data-f="script" data-ph="Lời dẫn MC">${esc(r.script)}</div>${long?'<button class="more" data-more>Xem thêm</button>':''}</td>
-<td class="m"><div class="trks">${r.tracks.map(t=>trackHTML(t,rowTools(t))).join('')}<button class="addt edit-only" data-add>+ Thêm nhạc</button></div></td>
-<td class="a"><div class="acts edit-only"><button data-up aria-label="Đưa dòng lên">↑</button><button data-down aria-label="Đưa dòng xuống">↓</button><button data-del aria-label="Xoá dòng">${TRASH}</button></div></td></tr>`;
+<td class="t" data-l="Thời gian"><div class="ed" contenteditable="${ce}" data-f="time" data-ph="Giờ">${esc(r.time)}</div></td>
+<td class="c" data-l="Nội dung"><div class="ed" contenteditable="${ce}" data-f="content" data-ph="Nội dung">${esc(r.content)}</div></td>
+<td class="s" data-l="Script MC"><div class="ed${long?' clamp':''}" contenteditable="${ce}" data-f="script" data-ph="Lời dẫn MC">${esc(r.script)}</div>${long?'<button class="more" data-more>Xem thêm</button>':''}</td>
+${visCols().map(c=>`<td class="xc" data-l="${esc(c.name)}"><div class="ed" contenteditable="${ce}" data-x="${esc(c.id)}" data-ph="${esc(c.name)}">${esc((r.x||{})[c.id]||'')}</div></td>`).join('')}
+<td class="m" data-l="Nhạc"><div class="trks">${r.tracks.map(t=>trackHTML(t,rowTools(t))).join('')}<button class="addt edit-only" data-add>+ Thêm nhạc</button></div></td>
+<td class="a" data-l="">${ACTS}</td></tr>`;
 }
 function render(){
   document.body.classList.toggle('live',live);
   const ti=$('#title');ti.textContent=cur.title;ti.contentEditable=live?'false':CE;
+  $('#thead').innerHTML=headHTML();
   $('#rows').innerHTML=cur.rows.map(rowHTML).join('');
   const empty=!cur.rows.length;
-  $('#empty').hidden=!empty;$('#tbl').hidden=empty;$('#addRow').hidden=empty;
+  $('#empty').hidden=!empty;$('#tw').hidden=empty;$('#rowBar').hidden=empty;
   meta();renderShows();renderLib();paint();
 }
 function meta(){
-  const n=cur.rows.length,k=cur.rows.reduce((a,r)=>a+r.tracks.length,0);
+  const n=cur.rows.filter(r=>r.type!=='sec').length,k=cur.rows.reduce((a,r)=>a+r.tracks.length,0);
   $('#meta').textContent=`${n} khoảnh khắc · ${k} bài nhạc · Bấm tên bài để phát, bấm lần nữa để dừng · Phím Esc dừng mọi nhạc`;
 }
 function renderShows(){$('#showSel').innerHTML=shows.map(s=>`<option value="${esc(s.id)}"${s===cur?' selected':''}>${esc(s.title||'Show chưa đặt tên')}</option>`).join('')}
@@ -1301,7 +1345,8 @@ $('#impOk').onclick=async()=>{
 
 /* ---------- events: sheet ---------- */
 const rowsEl=$('#rows');
-rowsEl.addEventListener('input',e=>{const ed=e.target.closest('.ed');if(!ed)return;const r=findRow(ed.closest('tr').dataset.id);r[ed.dataset.f]=ed.innerText.replace(/\n$/,'');save()});
+rowsEl.addEventListener('input',e=>{const ed=e.target.closest('.ed');if(!ed)return;const r=findRow(ed.closest('tr').dataset.id);if(!r)return;const v=ed.innerText.replace(/\n$/,'');if(ed.dataset.x){(r.x||={})[ed.dataset.x]=v}else r[ed.dataset.f]=v;save()});
+rowsEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){const tr=e.target.closest('tr');if(!tr)return;e.preventDefault();insertRow(tr.dataset.id,1)}});
 document.addEventListener('paste',e=>{const ed=e.target.closest&&e.target.closest('.ed,h1');if(!ed||CE==='plaintext-only')return;e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))});
 rowsEl.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -1313,20 +1358,112 @@ rowsEl.addEventListener('click',async e=>{
   const i=cur.rows.indexOf(r);
   if('add' in b.dataset)openAdd({row:r.id});
   else if('more' in b.dataset){const ed=tr.querySelector('td.s .ed');const c=ed.classList.toggle('clamp');b.textContent=c?'Xem thêm':'Thu gọn'}
-  else if('up' in b.dataset&&i>0){[cur.rows[i-1],cur.rows[i]]=[cur.rows[i],cur.rows[i-1]];save();render()}
-  else if('down' in b.dataset&&i<cur.rows.length-1){[cur.rows[i+1],cur.rows[i]]=[cur.rows[i],cur.rows[i+1]];save();render()}
+  else if('up' in b.dataset&&i>0){snap('đổi thứ tự');[cur.rows[i-1],cur.rows[i]]=[cur.rows[i],cur.rows[i-1]];save();render()}
+  else if('down' in b.dataset&&i<cur.rows.length-1){snap('đổi thứ tự');[cur.rows[i+1],cur.rows[i]]=[cur.rows[i],cur.rows[i+1]];save();render()}
+  else if('menu' in b.dataset){openRowMenu(b,r.id)}
   else if(b.dataset.rm){
     const t=r.tracks.find(x=>x.id===b.dataset.rm);if(!t)return;
-    if(!await ask('Gỡ bài “'+t.name+'”?','Bài sẽ bị gỡ khỏi dòng này.','Gỡ bài'))return;
     if(playing&&playing.tid===t.id)stop(0);stopLayer(t.id,0);
-    r.tracks=r.tracks.filter(x=>x!==t);gc([t.key]);save();render();
-  }
-  else if('del' in b.dataset){
-    if((r.content||r.script||r.tracks.length)&&!await ask('Xoá dòng này?',[r.time,r.content.split('\n')[0]].filter(Boolean).join(' · ')))return;
-    r.tracks.forEach(t=>{if(playing&&playing.tid===t.id)stop(0);stopLayer(t.id,0)});
-    cur.rows.splice(i,1);gc(r.tracks.map(t=>t.key));save();render();
+    snap('gỡ bài “'+t.name+'”');r.tracks=r.tracks.filter(x=>x!==t);save();render();
+    toast('Đã gỡ “'+t.name+'”',{label:'Hoàn tác',fn:undo});
   }
 });
+/* ---------- row menu, insert, duplicate, sections, undo ---------- */
+const undoStack=[];
+function snap(label){undoStack.push({sid:cur.id,label,data:JSON.stringify({title:cur.title,rows:cur.rows,cols:cur.cols||[]})});if(undoStack.length>40)undoStack.shift()}
+function undo(){
+  const u=undoStack.pop();if(!u){toast('Không còn thao tác nào để hoàn tác');return}
+  const sh=shows.find(x=>x.id===u.sid);if(!sh){toast('Show đó đã bị xoá');return}
+  const d=JSON.parse(u.data);sh.title=d.title;sh.rows=d.rows;sh.cols=d.cols;
+  if(sh!==cur){stop(0);cur=sh;LS.set('cur',sh.id)}
+  save();render();toast('Đã hoàn tác: '+u.label);
+}
+function insertRow(rid,dir,type){
+  const i=cur.rows.findIndex(r=>r.id===rid);if(i<0)return;
+  snap(type==='sec'?'thêm phân đoạn':'chèn dòng');
+  const r=newRow();if(type==='sec')r.type='sec';
+  cur.rows.splice(dir>0?i+1:i,0,r);save();render();
+  rowsEl.querySelector(`tr[data-id="${r.id}"] .ed`)?.focus();
+}
+let menuRow=null;
+function closeMenu(){$('#rowMenu').hidden=true;menuRow=null}
+function openRowMenu(btn,rid){
+  const m=$('#rowMenu');if(!m.hidden&&menuRow===rid){closeMenu();return}
+  menuRow=rid;const r=findRow(rid);
+  m.querySelectorAll('[data-m="dup"],[data-m="dupm"],[data-m="below"]').forEach(x=>x.hidden=false);
+  m.querySelector('[data-m="dupm"]').hidden=!r.tracks.length;
+  m.hidden=false;
+  const b=btn.getBoundingClientRect(),W=m.offsetWidth,H=m.offsetHeight;
+  let left=b.right+scrollX-W,top=b.bottom+scrollY+4;
+  if(b.bottom+H+8>innerHeight)top=b.top+scrollY-H-4;
+  m.style.left=Math.max(8,left)+'px';m.style.top=Math.max(8,top)+'px';
+  m.querySelector('button').focus();
+}
+$('#rowMenu').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-m]');if(!b||!menuRow)return;
+  const rid=menuRow,act=b.dataset.m;closeMenu();
+  const i=cur.rows.findIndex(r=>r.id===rid),r=cur.rows[i];if(!r)return;
+  if(act==='above')insertRow(rid,-1);
+  else if(act==='below')insertRow(rid,1);
+  else if(act==='secabove')insertRow(rid,-1,'sec');
+  else if(act==='dup'||act==='dupm'){
+    snap('nhân bản dòng');const c=JSON.parse(JSON.stringify(r));c.id=uid();
+    c.tracks=act==='dupm'?c.tracks.map(t=>({...t,id:uid()})):[];
+    cur.rows.splice(i+1,0,c);save();render();toast('Đã nhân bản dòng');
+  }
+  else if(act==='del'){
+    r.tracks.forEach(t=>{if(playing&&playing.tid===t.id)stop(0);stopLayer(t.id,0)});
+    snap('xoá dòng');cur.rows.splice(i,1);save();render();
+    toast('Đã xoá dòng'+(r.time?' '+r.time:''),{label:'Hoàn tác',fn:undo});
+  }
+});
+document.addEventListener('pointerdown',e=>{if(!$('#rowMenu').hidden&&!e.target.closest('#rowMenu,[data-menu]'))closeMenu()});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('#rowMenu').hidden){closeMenu();e.stopImmediatePropagation();return}
+  const k=e.key.toLowerCase();
+  if((e.metaKey||e.ctrlKey)&&k==='z'&&!e.shiftKey&&!(document.activeElement&&(document.activeElement.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))&&!document.querySelector('dialog[open]')&&!live){e.preventDefault();undo()}
+},true);
+$('#addSec').onclick=()=>{snap('thêm phân đoạn');const r=newRow();r.type='sec';cur.rows.push(r);save();render();rowsEl.querySelector(`tr[data-id="${r.id}"] .ed`)?.focus()};
+
+/* ---------- custom columns ---------- */
+const COLSUG=['Ánh sáng','Màn hình LED','Âm thanh, kỹ thuật','Phụ trách','Đạo cụ, quà','Ghi chú'];
+function renderCols(){
+  const cols=cur.cols||[];
+  $('#colList').innerHTML=`<div class="colrow"><input type="checkbox" id="cScript"${$('#scriptTog').checked?' checked':''} aria-label="Hiện cột Script MC"><span>Script MC</span><span></span></div>`+
+    cols.map(c=>`<div class="colrow" data-cid="${esc(c.id)}"><input type="checkbox" data-cshow${c.hidden?'':' checked'} aria-label="Hiện cột ${esc(c.name)}"><input class="fld" data-cname value="${esc(c.name)}" maxlength="40" aria-label="Tên cột"><button type="button" class="lnk" data-cdel>Xoá</button></div>`).join('');
+  const have=new Set(cols.map(c=>c.name.toLowerCase()));
+  $('#colSug').innerHTML=COLSUG.filter(n=>!have.has(n.toLowerCase())).map(n=>`<button type="button" class="kw" data-csug="${esc(n)}">+ ${esc(n)}</button>`).join('');
+}
+function addCol(name){name=name.trim();if(!name)return;snap('thêm cột');(cur.cols||=[]).push({id:'k'+uid(),name});save();render();renderCols()}
+const openCols=()=>{renderCols();$('#colNew').value='';$('#colDlg').showModal()};
+$('#colBtn').onclick=openCols;$('#colBtn2').onclick=openCols;
+$('#colAdd').onclick=()=>{addCol($('#colNew').value);$('#colNew').value=''};
+$('#colNew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#colAdd').click()}});
+$('#colSug').addEventListener('click',e=>{const b=e.target.closest('[data-csug]');if(b)addCol(b.dataset.csug)});
+$('#colList').addEventListener('change',e=>{
+  if(e.target.id==='cScript'){$('#scriptTog').checked=e.target.checked;$('#scriptTog').dispatchEvent(new Event('change'));return}
+  const row=e.target.closest('[data-cid]');if(!row)return;const c=(cur.cols||[]).find(x=>x.id===row.dataset.cid);if(!c)return;
+  if('cshow' in e.target.dataset){c.hidden=!e.target.checked;save();render()}
+  if('cname' in e.target.dataset){const v=e.target.value.trim();if(v){c.name=v;save();render()}}
+});
+$('#colList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-cdel]');if(!b)return;const row=b.closest('[data-cid]');const c=(cur.cols||[]).find(x=>x.id===row.dataset.cid);if(!c)return;
+  snap('xoá cột “'+c.name+'”');cur.cols=cur.cols.filter(x=>x!==c);cur.rows.forEach(r=>{if(r.x)delete r.x[c.id]});save();render();renderCols();
+  toast('Đã xoá cột “'+c.name+'”',{label:'Hoàn tác',fn:()=>{undo();renderCols()}});
+});
+
+/* ---------- export to Excel ---------- */
+$('#expXls').onclick=async()=>{
+  let X;try{X=await loadXLSX()}catch{toast('Không tải được bộ xuất Excel, kiểm tra mạng');return}
+  const cols=cur.cols||[];
+  const head=['Thời gian','Nội dung','Script MC',...cols.map(c=>c.name),'Nhạc'];
+  const trackTxt=t=>t.name+((t.in||t.out)?` (${fmtT(t.in||0)}–${t.out?fmtT(t.out):'hết'})`:'');
+  const aoa=[[cur.title],[],head,...cur.rows.map(r=>r.type==='sec'?[ '',(r.content||'').toUpperCase()]:[r.time,r.content,r.script,...cols.map(c=>(r.x||{})[c.id]||''),r.tracks.map(trackTxt).join('\n')])];
+  const ws=X.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:16},{wch:40},{wch:60},...cols.map(()=>({wch:24})),{wch:36}];
+  const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Kịch bản');
+  const fn=(cur.title||'Kich ban').replace(/[\\/:*?"<>|&#']/g,' ').replace(/\s+/g,' ').trim().slice(0,80)+'.xlsx';
+  try{X.writeFile(wb,fn);toast('Đã xuất '+fn+' (nếu không thấy file, hãy mở app từ trang GitHub Pages)')}catch{toast('Trình duyệt chặn tải file ở đây; hãy mở app từ trang GitHub Pages')}
+};
 rowsEl.addEventListener('dragover',e=>{const td=e.target.closest('td.m');if(!td||live)return;e.preventDefault();document.querySelectorAll('td.m.drop').forEach(x=>x!==td&&x.classList.remove('drop'));td.classList.add('drop')});
 rowsEl.addEventListener('dragleave',e=>{const td=e.target.closest('td.m');if(td&&!td.contains(e.relatedTarget))td.classList.remove('drop')});
 rowsEl.addEventListener('drop',e=>{const td=e.target.closest('td.m');if(!td||live)return;e.preventDefault();td.classList.remove('drop');addFiles({row:td.closest('tr').dataset.id},e.dataTransfer.files)});
@@ -1412,7 +1549,7 @@ $('#delShow').onclick=async()=>{
 const pickExcel=()=>{$('#xlsIn').value='';$('#xlsIn').click()};
 $('#importBtn').onclick=pickExcel;
 $('#xlsIn').onchange=e=>{const f=e.target.files[0];if(f)readExcel(f)};
-const addRowEnd=()=>{const r=newRow();cur.rows.push(r);save();render();rowsEl.querySelector(`tr[data-id="${r.id}"] .ed`)?.focus()};
+const addRowEnd=()=>{if(cur.rows.length)snap('thêm dòng');const r=newRow();cur.rows.push(r);save();render();rowsEl.querySelector(`tr[data-id="${r.id}"] .ed`)?.focus()};
 $('#addRow').onclick=addRowEnd;
 $('#empty').addEventListener('click',e=>{if(e.target.closest('[data-imp]'))pickExcel();if(e.target.closest('[data-addrow]'))addRowEnd()});
 document.querySelectorAll('#addDlg [data-tab]').forEach(b=>b.onclick=()=>{LS.set('tab',b.dataset.tab);setTab(b.dataset.tab)});
@@ -1458,6 +1595,7 @@ applyTheme(LS.get('theme','light'));
   try{navigator.storage?.persist?.()}catch{}
   try{shows=await DB.all()}catch{shows=[]}
   try{const l=await DB.getLib();if(l)lib={id:'lib',tracks:l.tracks||{},cats:l.cats||[],alb:l.alb||{},albs:l.albs||[]}}catch{}
+  try{gc(await DB.keysA())}catch{}
   shows.sort((a,b)=>(a.created||0)-(b.created||0));
   const last=LS.get('cur',null);
   cur=shows.find(s=>s.id===last)||shows[shows.length-1];
