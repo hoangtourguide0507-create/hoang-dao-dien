@@ -6,7 +6,7 @@ Một trang HTML duy nhất (`index.html`), không cần cài đặt hay build.
 - Bấm tên bài để phát, bấm lần nữa để dừng (có fade khi dừng, phím Esc dừng mọi nhạc)
 - Thêm nhạc bằng file trong máy (lưu trong trình duyệt, chạy offline) hoặc link mp3 / Google Drive / Dropbox / YouTube (cần mạng)
 - Sửa kịch bản: chèn dòng trên/dưới (Ctrl/⌘+Enter), nhân bản dòng, tiêu đề phân đoạn, thêm cột riêng (Ánh sáng, LED, Phụ trách…) và ẩn/hiện cột, hoàn tác (Ctrl/⌘+Z), xuất lại ra Excel
-- Nhập kịch bản từ Excel (tự nhận cột Start, End, Category, Activities, Script, Note)
+- Nhập kịch bản từ Excel (tự nhận cột Start, End, Category, Activities, Script, Note); file có nhiều trang cùng chương trình (vd TIMELINE + SCRIPT MC) được gộp thành một bảng đầy đủ
 - Kho nhạc sân khấu chia theo tình huống (lãnh đạo lên sân khấu, khai mạc, trao giải, mini game, suy nghĩ, hồi hộp, cảm xúc, nghi lễ cưới, nâng ly, cắt băng, nhạc nền, bế mạc) + nhóm tự tạo; nhóm "Hiệu ứng ngắn" tự phát chồng lên nhạc đang chạy
 - Nghe thử trong kho (tua, tạm dừng) không ảnh hưởng nhạc show; thả tim; album theo mood cố định (Hùng tráng, Sang trọng, Lãng mạn, Cảm động, Vui nhộn, Sôi động, Hồi hộp, Nhẹ nhàng) + album tự tạo; lưu bài/đoạn cắt từ kịch bản vào kho
 - Nhập hàng loạt: chọn hoặc kéo thả cả thư mục vài trăm bài, mỗi thư mục con thành một nhóm, tự bỏ bài trùng, hiện dung lượng còn trống
@@ -14,6 +14,7 @@ Một trang HTML duy nhất (`index.html`), không cần cài đặt hay build.
 - Tuỳ chỉnh từng bài: tên, âm lượng, to ngay từ đầu hoặc fade vào, tắt ngay hoặc fade ra khi dừng, lặp lại, phát chồng
 - Chia sẻ cho khách bằng link (Cloudflare Worker, xem mục bên dưới) hoặc xuất một file .html gồm kịch bản và các đoạn nhạc đã cắt (nén MP3), khách mở bằng trình duyệt để xem và nghe thử
 - Giao diện Sáng / Tối / Tự động (theo máy), mặc định Sáng
+- Danh sách show (nút trên cùng hoặc phím L): ngày diễn, đếm ngược, Sắp diễn / Đã diễn, tìm không cần dấu, số dòng đã có nhạc, nhân bản làm mẫu, xoá
 - Nhiều show, tự lưu, chế độ "Khoá sửa" khi chạy show
 
 ## Đưa lên web

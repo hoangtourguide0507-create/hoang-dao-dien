@@ -35,6 +35,9 @@ button,input,select{font:inherit;color:inherit}
 .top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);padding:10px max(3vw,12px);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .brand{font-weight:700;font-size:17px;margin-right:4px;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .brand i{width:10px;height:10px;border-radius:50%;background:var(--red)}
+#showsBtn{max-width:min(340px,100%)}#showsBtn svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+#showsCur{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cnt{font-size:12px;font-weight:600;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--soft);display:inline-grid;place-items:center;color:var(--mute);flex:none}
 .top select{min-height:44px;border:1px solid var(--rule);border-radius:10px;background:var(--paper);padding:0 10px;font-size:16px;max-width:280px}
 .sp{flex:1}
 .sw{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;font-size:15px;cursor:pointer;white-space:nowrap}
@@ -45,7 +48,7 @@ button,input,select{font:inherit;color:inherit}
 </style>
 <header class="top">
   <span class="brand"><i></i>Sổ Cue</span>
-  <select id="showSel" aria-label="Chọn show"></select>
+  <button class="btn" id="showsBtn" aria-haspopup="dialog" title="Danh sách show (phím L)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h9"/></svg><span id="showsCur"></span><span class="cnt" id="showsCnt"></span></button>
   <button class="btn edit-only" id="newShow">+ Show mới</button>
   <button class="btn edit-only" id="importBtn">Nhập Excel</button>
   <input type="file" id="xlsIn" accept=".xlsx,.xls,.xlsm,.csv" hidden>
@@ -70,10 +73,13 @@ body:not(.live) h1:hover,h1:focus{background:var(--soft)}
 .lnk{border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:14px;padding:0;min-height:32px}
 .lnk:hover{color:var(--red)}
 .warn{color:var(--red)}
+.sdate{display:inline-flex;align-items:center;gap:6px;font-weight:500;color:var(--ink)}
+.sdate input{min-height:34px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);padding:0 8px;font:inherit;font-size:14px}
+body.live .sdate input{pointer-events:none;border-color:transparent;background:none;padding:0}
 </style>
 <section class="head">
   <h1 id="title" spellcheck="false"></h1>
-  <p class="meta"><span id="meta"></span><span class="warn" id="warn" hidden>Trình duyệt này không lưu được dữ liệu: đóng tab là mất.</span><button class="lnk edit-only" id="delShow">Xoá show này</button></p>
+  <p class="meta"><label class="sdate">Ngày diễn <input type="date" id="showDate"></label><span id="meta"></span><span class="warn" id="warn" hidden>Trình duyệt này không lưu được dữ liệu: đóng tab là mất.</span><button class="lnk edit-only" id="delShow">Xoá show này</button></p>
 </section>
 
 <style>
@@ -265,6 +271,29 @@ td.m.drop{outline:2px dashed var(--red);outline-offset:-5px}
 <style>
 dialog{border:1px solid var(--rule);border-radius:16px;background:var(--paper);color:var(--ink);padding:22px;width:min(540px,calc(100vw - 24px))}
 dialog::backdrop{background:rgba(0,0,0,.5)}
+#showsDlg{width:min(760px,calc(100vw - 24px));padding:20px}
+.shtop{display:flex;align-items:center;justify-content:space-between;gap:8px}.shtop .x{height:40px;width:40px}
+.shbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.shbar .fld{margin:0}.shbar .tabs{margin:0}.shbar .tabs button{padding:0 12px;white-space:nowrap}.shmain:focus-visible{outline-offset:-3px}
+@media(max-width:600px){.shbar{grid-template-columns:1fr}}
+.shlist{margin-top:12px;max-height:min(62vh,620px);overflow:auto;display:grid;gap:8px;align-content:start}
+.shgrp{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:8px 2px 0}
+.shc{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;border:1px solid var(--rule);border-radius:12px;background:var(--bg)}
+.shc.cur{border-color:var(--red);box-shadow:inset 3px 0 0 var(--red)}
+.shc.past{opacity:.72}
+.shmain{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;align-items:center;text-align:left;border:0;background:none;padding:10px 6px 10px 10px;cursor:pointer;border-radius:12px 0 0 12px;min-width:0}
+.shmain:hover{background:var(--soft)}
+.shd{display:grid;justify-items:center;line-height:1.05;border:1px solid var(--rule);border-radius:10px;padding:6px 0;background:var(--paper)}
+.shd b{font-size:22px;font-variant-numeric:tabular-nums}.shd span{font-size:12px;color:var(--mute)}.shd small{font-size:11px;color:var(--red);font-weight:600;margin-top:2px}
+.shd.none b{font-size:16px;color:var(--mute)}
+.sht{font-weight:600;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+.shm{font-size:13px;color:var(--mute);margin-top:2px}
+.shs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--ink)}
+.chip.hot{background:var(--red);color:#fff}.chip.soon{background:var(--redbg);color:var(--red)}.chip.on{border:1px solid var(--red);color:var(--red);background:none}
+.shact{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:4px}
+.shact .x{width:40px;height:40px;font-size:15px}.shact .x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.shact .x:hover{border-color:var(--rule);color:var(--ink)}.shact .x.del:hover{color:var(--red)}
+.shempty{padding:28px 10px;text-align:center;color:var(--mute);border:1px dashed var(--rule);border-radius:12px}
 dialog h2{margin:0 0 4px;font-size:20px}
 .sub{margin:0 0 14px;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
 .tabs{display:flex;gap:6px;margin-bottom:14px}
@@ -349,6 +378,17 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
     <p class="hint">Bấm tai nghe để nghe thử. Thêm nhầm thì bấm “Bỏ”.</p>
   </div>
   <div class="drow"><button type="button" class="btn" data-close id="addCancel">Huỷ</button><button type="button" class="btn pri" id="addOk" hidden>Thêm link</button></div>
+</dialog>
+
+<dialog id="showsDlg" aria-labelledby="showsH">
+  <div class="shtop"><h2 id="showsH">Danh sách show</h2><button type="button" class="x" data-close aria-label="Đóng">×</button></div>
+  <p class="sub" id="showsSub"></p>
+  <div class="shbar">
+    <input class="fld" id="shQ" type="search" placeholder="Tìm theo tên show, địa điểm…" aria-label="Tìm show">
+    <div class="tabs" id="shTabs" role="tablist"><button data-f="up" role="tab">Sắp diễn</button><button data-f="past" role="tab">Đã diễn</button><button data-f="all" role="tab">Tất cả</button></div>
+  </div>
+  <div class="shlist" id="shList"></div>
+  <div class="drow"><button type="button" class="btn edit-only" id="shImp">Nhập Excel</button><button type="button" class="btn pri edit-only" id="shNew">+ Show mới</button></div>
 </dialog>
 
 <dialog id="impDlg">
@@ -584,6 +624,7 @@ function parseSheet(aoa){
 }
 /* gộp nhiều trang cùng một chương trình (vd TIMELINE + SCRIPT MC) thành một bảng đầy đủ */
 const normT=s=>String(s||'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+const fold=s=>String(s||'').normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 function sameRow(a,b){
   if(a.time!==b.time)return false;
   const x=normT((a.content||'').split('\n')[0]),y=normT((b.content||'').split('\n')[0]);
@@ -634,7 +675,10 @@ const urls=new Map();
 const newShow=(title,rows)=>({id:uid(),title:title||'Show mới',created:Date.now(),rows:rows||[]});
 const newRow=()=>({id:uid(),time:'',content:'',script:'',tracks:[]});
 let saveT,libT;
-function save(){clearTimeout(saveT);const s=cur;saveT=setTimeout(()=>DB.put(s).catch(()=>toast('Không lưu được vào trình duyệt')),300)}
+const pend=new Map();
+function save(){const s=cur;s.updated=Date.now();clearTimeout(pend.get(s));pend.set(s,setTimeout(()=>{pend.delete(s);DB.put(s).catch(()=>toast('Không lưu được vào trình duyệt'))},300))}
+function flushSave(){for(const [s,t] of pend){clearTimeout(t);DB.put(s).catch(()=>{})}pend.clear()}
+addEventListener('pagehide',flushSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave()});
 function saveLib(){clearTimeout(libT);libT=setTimeout(()=>DB.putLib(lib).catch(()=>toast('Không lưu được kho nhạc')),300)}
 const findRow=id=>cur.rows.find(r=>r.id===id);
 const catTracks=id=>(lib.tracks[id]||=[]);
@@ -694,7 +738,78 @@ function meta(){
   const n=cur.rows.filter(r=>r.type!=='sec').length,k=cur.rows.reduce((a,r)=>a+r.tracks.length,0);
   $('#meta').textContent=`${n} khoảnh khắc · ${k} bài nhạc · Bấm tên bài để phát, bấm lần nữa để dừng · Phím Esc dừng mọi nhạc`;
 }
-function renderShows(){$('#showSel').innerHTML=shows.map(s=>`<option value="${esc(s.id)}"${s===cur?' selected':''}>${esc(s.title||'Show chưa đặt tên')}</option>`).join('')}
+function renderShows(){
+  $('#showsCur').textContent=cur.title||'Show chưa đặt tên';$('#showsCnt').textContent=shows.length;
+  $('#showsBtn').setAttribute('aria-label','Danh sách show, đang mở: '+(cur.title||'Show chưa đặt tên')+'. '+shows.length+' show');
+  const d=$('#showDate');if(document.activeElement!==d)d.value=dateOf(cur)||'';
+  if($('#showsDlg').open)renderShowList();
+}
+/* ---------- danh sách show ---------- */
+const pad2=n=>String(n).padStart(2,'0');
+const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
+function dateFromText(t){
+  const m=String(t||'').match(/(?:^|\D)(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})(?!\d)/);
+  if(!m)return null;const d=+m[1],mo=+m[2],y=+m[3];
+  if(mo<1||mo>12||d<1||d>31)return null;return y+'-'+pad2(mo)+'-'+pad2(d);
+}
+const dateOf=s=>s.date!=null?(s.date||null):dateFromText(s.title);
+const dayDiff=iso=>Math.round((new Date(iso+'T00:00')-new Date(todayISO()+'T00:00'))/864e5);
+const WD=['CN','T2','T3','T4','T5','T6','T7'];
+let shFilter=null;
+function showStats(s){
+  const rs=s.rows.filter(r=>r.type!=='sec');
+  return{n:rs.length,withM:rs.filter(r=>r.tracks.length).length,k:s.rows.reduce((a,r)=>a+r.tracks.length,0)};
+}
+function shCard(s){
+  const iso=dateOf(s),dd=iso!=null?dayDiff(iso):null,st=showStats(s);
+  let dateB='<div class="shd none" aria-hidden="true"><b>—</b><span>chưa có ngày</span></div>';
+  if(iso){const D=new Date(iso+'T00:00');dateB=`<div class="shd" aria-hidden="true"><b>${D.getDate()}</b><span>Th${D.getMonth()+1}/${String(D.getFullYear()).slice(2)}</span><small>${WD[D.getDay()]}</small></div>`}
+  const chips=[];
+  if(dd!=null){if(dd===0)chips.push('<span class="chip hot">Hôm nay</span>');else if(dd===1)chips.push('<span class="chip hot">Ngày mai</span>');else if(dd>1)chips.push(`<span class="chip${dd<=7?' soon':''}">Còn ${dd} ngày</span>`);else chips.push('<span class="chip">Đã diễn</span>')}
+  if(s===cur)chips.push('<span class="chip on">Đang mở</span>');
+  if(st.n)chips.push(`<span class="chip">${st.withM}/${st.n} dòng có nhạc</span>`);
+  const upd=s.updated||s.created;const u=upd?new Date(upd):null;
+  const meta=[st.n+' khoảnh khắc',st.k+' bài nhạc',u?'sửa '+pad2(u.getDate())+'/'+pad2(u.getMonth()+1):''].filter(Boolean).join(' · ');
+  const id=esc(s.id),nm=esc(s.title||'Show chưa đặt tên');
+  return `<div class="shc${s===cur?' cur':''}${dd!=null&&dd<0?' past':''}" data-id="${id}">
+<button class="shmain" data-open aria-label="Mở show ${nm}">${dateB}<div><div class="sht">${nm}</div><div class="shm">${meta}</div><div class="shs">${chips.join('')}</div></div></button>
+<div class="shact edit-only"><button class="x" data-dup title="Nhân bản (dùng làm mẫu)" aria-label="Nhân bản ${nm}"><svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/></svg></button><button class="x del" data-del title="Xoá show" aria-label="Xoá ${nm}"><svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg></button></div></div>`;
+}
+function renderShowList(){
+  const q=fold($('#shQ').value),t=todayISO();
+  const up=s=>{const d=dateOf(s);return !d||d>=t};
+  const nUp=shows.filter(up).length,nPast=shows.length-nUp;
+  if(!shFilter)shFilter=nUp?'up':'all';
+  $('#shTabs').querySelectorAll('button').forEach(b=>{const f=b.dataset.f;b.classList.toggle('on',f===shFilter);b.setAttribute('aria-selected',f===shFilter);b.textContent=(f==='up'?'Sắp diễn':f==='past'?'Đã diễn':'Tất cả')+' · '+(f==='up'?nUp:f==='past'?nPast:shows.length)});
+  $('#showsSub').textContent=shows.length+' show lưu trên trình duyệt này'+(nUp?' · '+nUp+' show sắp diễn':'');
+  let list=shows.filter(s=>(shFilter==='all'||(shFilter==='up')===up(s))&&(!q||fold(s.title).includes(q)));
+  const key=s=>dateOf(s)||'';
+  const byUpd=(a,b)=>(b.updated||b.created||0)-(a.updated||a.created||0);
+  if(shFilter==='up')list.sort((a,b)=>{const x=key(a),y=key(b);if(x&&y)return x<y?-1:x>y?1:byUpd(a,b);if(x||y)return x?-1:1;return byUpd(a,b)});
+  else list.sort((a,b)=>{const x=key(a),y=key(b);return x!==y?(x<y?1:-1):byUpd(a,b)});
+  let html='';
+  if(!list.length)html=`<div class="shempty">${q?'Không có show nào khớp “'+esc($('#shQ').value)+'”':shFilter==='past'?'Chưa có show nào đã diễn':'Chưa có show sắp diễn. Đặt ngày diễn ngay dưới tên show để show hiện ở đây.'}</div>`;
+  else if(shFilter==='up'){
+    const dated=list.filter(s=>dateOf(s)),nod=list.filter(s=>!dateOf(s));
+    html=dated.map(shCard).join('')+(nod.length?`<div class="shgrp">Chưa đặt ngày</div>`+nod.map(shCard).join(''):'');
+  }else html=list.map(shCard).join('');
+  $('#shList').innerHTML=html;
+}
+function openShows(){shFilter=null;$('#shQ').value='';renderShowList();$('#showsDlg').showModal();const c=$('#shList .shc.cur .shmain');(c||$('#shQ')).focus();c&&c.scrollIntoView({block:'nearest'})}
+function switchShow(s){if(!s||s===cur)return;stop(0);cur=s;LS.set('cur',s.id);render()}
+function dupShow(s){
+  const cp=JSON.parse(JSON.stringify(s));cp.id=uid();cp.created=cp.updated=Date.now();cp.title=(s.title||'Show')+' (bản sao)';
+  cp.date='';
+  for(const r of cp.rows){r.id=uid();for(const t of r.tracks)t.id=uid()}
+  shows.push(cp);DB.put(cp).catch(()=>{});return cp;
+}
+async function delShow(s){
+  if(!await ask('Xoá show “'+(s.title||'Show chưa đặt tên')+'”?','Toàn bộ dòng và file nhạc riêng của show này sẽ bị xoá khỏi máy. Nhạc trong kho vẫn giữ.','Xoá show'))return false;
+  if(s===cur)stop(0);const keys=s.rows.flatMap(r=>r.tracks.map(t=>t.key));
+  DB.del(s.id).catch(()=>{});shows=shows.filter(x=>x!==s);gc(keys);
+  if(s===cur){cur=shows[shows.length-1]||newShow('Show mới',[]);if(!shows.includes(cur)){shows.push(cur);save()}LS.set('cur',cur.id)}
+  render();return true;
+}
 let openCats=new Set(LS.get('openCats',['sfx','vip','game']));
 let libTab=LS.get('libTab','cat');
 function renderLib(){
@@ -1646,15 +1761,21 @@ $('#catName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#catOk').clic
 /* ---------- events: toolbar & dialogs ---------- */
 $('#title').addEventListener('input',e=>{cur.title=e.target.innerText.trim();save();renderShows()});
 $('#title').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}});
-$('#showSel').onchange=e=>{const s=shows.find(x=>x.id===e.target.value);if(!s)return;stop(0);cur=s;LS.set('cur',s.id);render()};
+$('#showsBtn').onclick=openShows;
+$('#shQ').addEventListener('input',renderShowList);
+$('#shTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;shFilter=b.dataset.f;renderShowList()});
+$('#shList').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const s=shows.find(x=>x.id===b.closest('.shc').dataset.id);if(!s)return;
+  if('open' in b.dataset){switchShow(s);$('#showsDlg').close()}
+  else if('dup' in b.dataset){const cp=dupShow(s);renderShowList();toast('Đã tạo “'+cp.title+'”',{label:'Mở',fn:()=>{switchShow(cp);$('#showsDlg').close()}})}
+  else if('del' in b.dataset){if(await delShow(s)){renderShowList();toast('Đã xoá show')}}
+});
+$('#shNew').onclick=()=>{$('#showsDlg').close();$('#newShow').click()};
+$('#shImp').onclick=()=>{$('#showsDlg').close();pickExcel()};
+$('#showDate').addEventListener('change',e=>{cur.date=e.target.value||'';save();renderShows()});
+document.addEventListener('keydown',e=>{if((e.key==='l'||e.key==='L')&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!document.querySelector('dialog[open]')&&!(document.activeElement&&(document.activeElement.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))){e.preventDefault();openShows()}});
 $('#newShow').onclick=()=>{stop(0);cur=newShow('Show mới',[newRow()]);shows.push(cur);LS.set('cur',cur.id);save();render();const t=$('#title');t.focus();getSelection().selectAllChildren(t)};
-$('#delShow').onclick=async()=>{
-  if(!await ask('Xoá show “'+cur.title+'”?','Toàn bộ dòng và file nhạc riêng của show này sẽ bị xoá khỏi máy. Nhạc trong kho vẫn giữ.','Xoá show'))return;
-  stop(0);const keys=cur.rows.flatMap(r=>r.tracks.map(t=>t.key));
-  DB.del(cur.id).catch(()=>{});shows=shows.filter(s=>s!==cur);gc(keys);
-  cur=shows[shows.length-1]||newShow('Show mới',[]);if(!shows.includes(cur)){shows.push(cur);save()}
-  LS.set('cur',cur.id);render();
-};
+$('#delShow').onclick=()=>delShow(cur);
 const pickExcel=()=>{$('#xlsIn').value='';$('#xlsIn').click()};
 $('#importBtn').onclick=pickExcel;
 $('#xlsIn').onchange=e=>{const f=e.target.files[0];if(f)readExcel(f)};
