@@ -213,6 +213,16 @@ td.m.drop{outline:2px dashed var(--red);outline-offset:-5px}
 .ofoot .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
 .ofoot select{min-height:40px;margin:0;flex:1;min-width:150px}
 .omsg{font-size:14px;color:var(--mute);padding:14px 0}
+.orow.on{background:var(--redbg);border-radius:10px}
+.opick{border:0;background:none;padding:4px 0;text-align:left;cursor:pointer;color:inherit;min-height:44px}
+.opick:hover .oname{text-decoration:underline}
+.oplay{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid var(--rule);border-radius:999px;background:var(--paper);cursor:pointer;font-size:13px;font-weight:500;white-space:nowrap}
+.oplay svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7}
+.orow.on .oplay{border-color:var(--red);color:var(--red)}
+.orow{grid-template-columns:auto minmax(0,1fr) auto!important}
+.lpx{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lpx .btn{min-height:36px;font-size:13px;padding:0 10px}
+.lpx .sw{min-height:36px;font-size:13px}
 @media(min-width:1360px){body.libopen{padding-right:440px}body.libopen .now{right:440px}}
 </style>
 <aside class="lib" id="lib" hidden aria-label="Kho nhạc sân khấu">
@@ -221,10 +231,11 @@ td.m.drop{outline:2px dashed var(--red);outline-offset:-5px}
   <div class="ltabs" role="tablist"><button type="button" data-ltab="cat">Tình huống</button><button type="button" data-ltab="alb" id="ltabAlb">Album</button><button type="button" data-ltab="onl">Nhạc miễn phí</button></div>
   <div class="lsearch"><input class="fld" id="libQ" type="search" placeholder="Tìm bài hoặc nhóm…" aria-label="Tìm trong kho nhạc"></div>
   <div class="lbody" id="libList"></div>
-  <div class="lpv edit-only" id="lpv" hidden>
+  <div class="lpv" id="lpv" hidden>
     <button type="button" class="lpb" id="lpPlay" aria-label="Tạm dừng nghe thử"></button>
     <div><div class="lbl">Nghe thử</div><div class="nn" id="lpName"></div><input type="range" id="lpSeek" min="0" max="1000" value="0" aria-label="Tua bài nghe thử"><div class="lpt"><span id="lpCur">0:00</span><span id="lpLen">0:00</span></div></div>
     <button type="button" class="x" id="lpClose" aria-label="Tắt nghe thử">×</button>
+    <div class="lpx"><button type="button" class="btn" id="lpBack">−10 giây</button><button type="button" class="btn" id="lpFwd">+30 giây</button><span id="lpOnl" hidden><button type="button" class="btn" id="lpPrev">Bài trước</button> <button type="button" class="btn" id="lpNext">Bài sau</button> <button type="button" class="btn pri" id="lpSave">Lưu bài này</button></span><label class="sw" id="lpAutoL" hidden><input type="checkbox" id="lpAuto"> Tự chuyển bài</label></div>
   </div>
 </aside>
 
@@ -887,29 +898,51 @@ $('#pickList').addEventListener('click',e=>{
 /* ---------- library preview (nghe thử) ---------- */
 let lp=null,lpDrag=false;
 const PAUSE='<svg viewBox="0 0 16 16"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg>';
-function lpMark(){document.querySelectorAll('[data-prev]').forEach(b=>b.classList.toggle('pvon',!!lp&&b.dataset.prev===lp.t.id));if(lp){$('#lpPlay').innerHTML=lp.a.paused?ICON.play:PAUSE;$('#lpPlay').setAttribute('aria-label',lp.a.paused?'Nghe tiếp':'Tạm dừng nghe thử')}}
-function lpStop(){if(lp){const a=lp.a;a.pause();a.removeAttribute('src');a.load();lp=null}$('#lpv').hidden=true;lpMark()}
-async function lpOpen(t){
-  if(lp&&lp.t.id===t.id){lpStop();return}
-  lpStop();if(t.kind==='yt'){toast('Link YouTube không nghe thử trong kho được, hãy bấm tên bài để phát');return}
-  let u;try{u=await srcFor(t)}catch(e){toast(failMsg(e,t));return}
-  const a=new Audio(u);const L={t,a};lp=L;if(canVol)a.volume=volOf(t);
-  await seekTo(a,t.in||0);if(lp!==L)return;
-  a.onended=()=>{if(lp===L)lpMark()};
-  try{await a.play()}catch{if(lp===L){lpStop();toast('Không phát được bài này')}return}
-  $('#lpName').textContent=t.name;$('#lpv').hidden=false;lpMark();
+function lpMark(){
+  const id=lp&&lp.t.id;
+  document.querySelectorAll('[data-prev]').forEach(b=>b.classList.toggle('pvon',!!id&&b.dataset.prev===id));
+  document.querySelectorAll('.orow').forEach(r=>r.classList.toggle('on',!!id&&r.dataset.oid===id));
+  document.querySelectorAll('.oplay').forEach(b=>{const on=!!id&&b.dataset.prev===id;b.lastChild.textContent=on?(lp.a&&!lp.a.paused?' Đang nghe':' Nghe tiếp'):' Nghe thử'});
+  if(lp){const p=!lp.a||lp.a.paused;$('#lpPlay').innerHTML=p?ICON.play:PAUSE;$('#lpPlay').setAttribute('aria-label',p?'Nghe tiếp':'Tạm dừng nghe thử');
+    const o=onlTrack(lp.t.id);$('#lpOnl').hidden=$('#lpAutoL').hidden=!o;if(o){$('#lpSave').textContent=o.saved?'Đã lưu':'Lưu bài này';$('#lpSave').disabled=!!o.saved}}
 }
+function lpStop(){if(lp){const a=lp.a;if(a){a.onended=null;a.pause();a.removeAttribute('src');a.load()}lp=null}$('#lpv').hidden=true;lpMark()}
+async function lpOpen(t,force){
+  if(!force&&lp&&lp.t.id===t.id){if(lp.a){lp.a.paused?lp.a.play().catch(()=>{}):lp.a.pause();setTimeout(lpMark,30)}return}
+  lpStop();if(t.kind==='yt'){toast('Link YouTube không nghe thử trong kho được, hãy bấm tên bài để phát');return}
+  let list;try{list=t.srcs&&t.srcs.length?t.srcs:[await srcFor(t)]}catch(e){toast(failMsg(e,t));return}
+  const L={t,a:null};lp=L;
+  $('#lpName').textContent=t.name;$('#lpCur').textContent='Đang tải…';$('#lpLen').textContent='';$('#lpSeek').value=0;$('#lpv').hidden=false;lpMark();
+  for(const u of list){
+    const a=new Audio(u);L.a=a;if(canVol)a.volume=volOf(t);
+    await seekTo(a,t.in||0);if(lp!==L){a.removeAttribute('src');a.load();return}
+    try{await a.play();if(t.srcs)t.src=u;a.onended=()=>{if(lp===L)lpEnded()};lpMark();return}
+    catch{if(lp!==L)return;a.removeAttribute('src');a.load()}
+  }
+  if(lp===L){lpStop();toast('Không phát được bài này')}
+}
+function lpEnded(){if(lp&&onlTrack(lp.t.id)&&$('#lpAuto').checked)lpNext(1);else lpMark()}
+function lpNext(dir){
+  if(!lp)return;const vis=onlVisible(),i=vis.findIndex(x=>x.id===lp.t.id),n=vis[i+dir];
+  if(!n){toast(dir>0?(onl.more?'Hết danh sách đang hiện, bấm “Tải thêm kết quả”':'Đã hết danh sách'):'Đây là bài đầu tiên');lpMark();return}
+  lpOpen(n,true);const r=document.querySelector(`.orow[data-oid="${CSS.escape(n.id)}"]`);if(r)r.scrollIntoView({block:'nearest'});
+}
+$('#lpBack').onclick=()=>{if(lp&&lp.a)lp.a.currentTime=Math.max(lp.t.in||0,lp.a.currentTime-10)};
+$('#lpFwd').onclick=()=>{if(lp&&lp.a){const[,s1]=lpSeg();lp.a.currentTime=Math.min(s1?s1-1:lp.a.currentTime+30,lp.a.currentTime+30)}};
+$('#lpPrev').onclick=()=>lpNext(-1);$('#lpNext').onclick=()=>lpNext(1);
+$('#lpAuto').checked=LS.get('lpAuto',true);$('#lpAuto').onchange=e=>LS.set('lpAuto',e.target.checked);
+$('#lpSave').onclick=async()=>{const o=lp&&onlTrack(lp.t.id);if(!o||o.saved)return;$('#lpSave').disabled=true;$('#lpSave').textContent='Đang lưu…';try{const r=await saveOnline(o,onl.cat);saveLib();const c=allCats().find(x=>x.id===onl.cat);toast((r==='link'?'Đã lưu dạng link':'Đã lưu về kho')+' · nhóm '+(c?c.name:''))}catch{toast('Không lưu được bài này')}renderOnline();lpMark()};
 function lpSeg(){const a=lp.a,full=isFinite(a.duration)&&a.duration>0?a.duration:(lp.t.dur||0);const s0=lp.t.in||0,s1=lp.t.out?Math.min(lp.t.out,full||lp.t.out):full;return[s0,s1]}
 function lpTick(){
-  if(!lp)return;const a=lp.a,[s0,s1]=lpSeg();if(!s1)return;
-  if(!a.paused&&a.currentTime>=s1-.02){a.pause();try{a.currentTime=s0}catch{}lpMark()}
+  if(!lp||!lp.a)return;const a=lp.a,[s0,s1]=lpSeg();if(!s1)return;
+  if(!a.paused&&lp.t.out&&a.currentTime>=s1-.02){a.pause();try{a.currentTime=s0}catch{}lpMark()}
   const c=Math.max(0,a.currentTime-s0),d=Math.max(.01,s1-s0);
   if(!lpDrag)$('#lpSeek').value=Math.round(Math.min(1,c/d)*1000);
   $('#lpCur').textContent=fmt(c);$('#lpLen').textContent=fmt(d);
 }
-$('#lpPlay').onclick=()=>{if(!lp)return;const a=lp.a,[s0,s1]=lpSeg();if(a.paused){if(s1&&a.currentTime>=s1-.05)a.currentTime=s0;a.play().catch(()=>{})}else a.pause();setTimeout(lpMark,30)};
+$('#lpPlay').onclick=()=>{if(!lp||!lp.a)return;const a=lp.a,[s0,s1]=lpSeg();if(a.paused){if(s1&&a.currentTime>=s1-.05)a.currentTime=s0;a.play().catch(()=>{})}else a.pause();setTimeout(lpMark,30)};
 $('#lpClose').onclick=lpStop;
-$('#lpSeek').addEventListener('input',e=>{if(!lp)return;lpDrag=true;const[s0,s1]=lpSeg();try{lp.a.currentTime=s0+(+e.target.value/1000)*(s1-s0)}catch{}});
+$('#lpSeek').addEventListener('input',e=>{if(!lp||!lp.a)return;lpDrag=true;const[s0,s1]=lpSeg();try{lp.a.currentTime=s0+(+e.target.value/1000)*(s1-s0)}catch{}});
 $('#lpSeek').addEventListener('change',()=>{lpDrag=false});
 
 /* ---------- favourites & albums ---------- */
@@ -1033,11 +1066,11 @@ const cleanName=t=>t.replace(/^File:/,'').replace(/\.(ogg|oga|flac|wav|mp3|opus|
 const isPD=l=>/public domain|cc0|^pd|pdm/i.test(l||'');
 const strip=h=>{const d=document.createElement('div');d.innerHTML=h||'';return d.textContent.trim()};
 function pickSrc(v){
-  const d=v.derivatives||[];
-  const mp3=d.find(x=>/audio\/mpeg/.test(x.type||''));if(mp3)return{src:mp3.src,fmt:'mp3'};
-  const ogg=d.find(x=>/audio\//.test(x.type||'')&&x.transcodekey);if(ogg)return{src:ogg.src,fmt:'ogg'};
-  if(/^audio\//.test(v.mime||'')||/ogg/.test(v.mime||''))return v.size&&v.size>60e6?null:{src:v.url,fmt:(v.url.split('.').pop()||'').toLowerCase()};
-  return null;
+  const d=v.derivatives||[],srcs=[];let fmt='';
+  const mp3=d.find(x=>/audio\/mpeg/.test(x.type||''));if(mp3){srcs.push(mp3.src);fmt='mp3'}
+  d.filter(x=>/audio\//.test(x.type||'')&&x.transcodekey&&x!==mp3).forEach(x=>{srcs.push(x.src);fmt=fmt||'ogg'});
+  if((/^audio\//.test(v.mime||'')||/ogg/.test(v.mime||''))&&!(v.size>60e6)&&!srcs.includes(v.url)){srcs.push(v.url);fmt=fmt||(v.url.split('.').pop()||'').toLowerCase()}
+  return srcs.length?{src:srcs[0],srcs,fmt}:null;
 }
 async function onlSearch(more){
   if(onl.loading)return;
@@ -1056,18 +1089,18 @@ async function onlSearch(more){
       const s=pickSrc(v);if(!s)continue;
       const em=v.extmetadata||{},lic=strip(em.LicenseShortName&&em.LicenseShortName.value)||'?';
       if(onl.items.some(x=>x.cm===pg.pageid))continue;
-      onl.items.push({cm:pg.pageid,id:'cm-'+pg.pageid,kind:'url',name:cleanName(pg.title),src:s.src,fmt:s.fmt,lic,pd:isPD(lic),artist:strip(em.Artist&&em.Artist.value).slice(0,60),page:v.descriptionurl||('https://commons.wikimedia.org/wiki/'+encodeURIComponent(pg.title)),size:v.size||0,saved:have.has(pg.pageid),dur:0});
+      onl.items.push({cm:pg.pageid,id:'cm-'+pg.pageid,kind:'url',name:cleanName(pg.title),src:s.src,srcs:s.srcs,fmt:s.fmt,lic,pd:isPD(lic),artist:strip(em.Artist&&em.Artist.value).slice(0,60),page:v.descriptionurl||('https://commons.wikimedia.org/wiki/'+encodeURIComponent(pg.title)),size:v.size||0,saved:have.has(pg.pageid),dur:0});
     }
     onl.more=!!(j.continue&&j.continue.gsroffset!=null);onl.offset=onl.more?j.continue.gsroffset:onl.offset;
   }catch(e){onl.err='Không kết nối được kho Wikimedia Commons. Tính năng này cần mạng và cần mở app từ trang web riêng (GitHub Pages), không chạy trong bản xem thử trên Claude.'}
-  onl.loading=false;renderOnline();
+  onl.loading=false;renderOnline();lpMark();
 }
 const onlTrack=id=>onl.items.find(x=>x.id===id)||null;
 function onlVisible(){return onl.items.filter(x=>!onl.pdOnly||x.pd)}
 function renderOnline(){
   if($('#lib').hidden||libTab!=='onl')return;
   const vis=onlVisible(),unsaved=vis.filter(x=>!x.saved).length,B=onl.bulk;
-  $('#libList').innerHTML=`<p class="hint" style="margin:0 0 10px">Bản thu nhạc cổ điển, thính phòng ở phạm vi công cộng trên <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> (phần lớn do Musopen tặng). Cần mạng khi tìm và tải; tải về rồi thì chạy offline.</p>
+  $('#libList').innerHTML=`<p style="margin:0 0 8px;font-size:14px"><b>Bấm vào tên bài để nghe thử ngay, không cần tải về.</b> Thích bài nào thì bấm Lưu.</p><p class="hint" style="margin:0 0 10px">Bản thu nhạc cổ điển, thính phòng ở phạm vi công cộng trên <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> (phần lớn do Musopen tặng). Cần mạng khi tìm và tải; tải về rồi thì chạy offline.</p>
 <div class="ochips">${OPRE.map(p=>`<button class="ochip${onl.pre===p.id?' on':''}" data-opre="${p.id}">${esc(p.name)}</button>`).join('')}</div>
 <form class="oform" id="oForm"><input class="fld" id="oQ" type="search" placeholder="Hoặc gõ: Debussy, nocturne, harp…" value="${esc(onl.pre?'':onl.q)}" aria-label="Tìm nhạc miễn phí"><button class="btn" type="submit">Tìm</button></form>
 <label class="bopt" style="font-size:14px"><input type="checkbox" id="oPd"${onl.pdOnly?' checked':''}><span>Chỉ hiện bản thu công cộng (Public domain, CC0), dùng thoải mái ở sự kiện</span></label>
@@ -1076,20 +1109,21 @@ ${!onl.q&&!onl.err?'<p class="omsg">Chọn một kho ở trên để bắt đầ
 ${onl.q&&!onl.err&&vis.length?`<div class="ofoot">
   <div class="hint" style="margin:0">${vis.length} bài đang hiện${onl.items.length!==vis.length?' (ẩn '+(onl.items.length-vis.length)+' bài cần ghi nguồn)':''}${B?' · '+esc(B.txt):''}</div>
   <div class="row2"><select class="fld" id="oCat" aria-label="Lưu vào nhóm">${allCats().filter(c=>c.id!=='sfx').map(c=>`<option value="${esc(c.id)}"${c.id===onl.cat?' selected':''}>Lưu vào: ${esc(c.name)}</option>`).join('')}</select>
-  ${B?'<button class="btn stop" data-ostop style="min-height:40px;font-size:14px">Dừng tải</button>':unsaved?`<button class="btn pri" data-oall style="min-height:40px;font-size:14px">Lưu tất cả ${unsaved} bài</button>`:''}</div></div>`:''}
-<div>${vis.map(x=>`<div class="orow"><button class="x set${lp&&lp.t.id===x.id?' pvon':''}" data-prev="${esc(x.id)}" aria-label="Nghe thử ${esc(x.name)}" title="Nghe thử">${HEADP}</button><div class="oname">${esc(x.name)}<small>${esc(x.pd?'Công cộng':x.lic+' · cần ghi nguồn')} · ${esc(x.fmt)}${x.artist?' · '+esc(x.artist):''}</small></div><button class="btn osave" data-osave="${esc(x.id)}"${x.saved||B?' disabled':''}>${x.saved?'Đã lưu':'Lưu'}</button></div>`).join('')}</div>
+  ${B?'<button class="btn stop" data-ostop style="min-height:40px;font-size:14px">Dừng tải</button>':unsaved?`<button class="btn" data-oall style="min-height:40px;font-size:14px">Lưu tất cả ${unsaved} bài</button>`:''}</div></div>`:''}
+<div>${vis.map(x=>`<div class="orow${lp&&lp.t.id===x.id?' on':''}" data-oid="${esc(x.id)}"><button class="oplay" data-prev="${esc(x.id)}" aria-label="Nghe thử ${esc(x.name)}">${HEADP}<span> Nghe thử</span></button><button class="opick" data-prev="${esc(x.id)}"><div class="oname">${esc(x.name)}<small>${esc(x.pd?'Công cộng':x.lic+' · cần ghi nguồn')} · ${esc(x.fmt)}${x.artist?' · '+esc(x.artist):''}</small></div></button><button class="btn osave" data-osave="${esc(x.id)}"${x.saved||B?' disabled':''}>${x.saved?'Đã lưu':'Lưu'}</button></div>`).join('')}</div>
 ${onl.loading?'<p class="omsg">Đang tìm…</p>':''}
 ${onl.q&&!onl.loading&&!onl.err&&!vis.length?'<p class="omsg">Không có bài phù hợp'+(onl.pdOnly&&onl.items.length?' (thử bỏ chọn “Chỉ hiện bản thu công cộng”)':'')+'.</p>':''}
 ${onl.more&&!onl.loading&&!onl.err?'<p style="margin:12px 0 0"><button class="btn" data-omore>Tải thêm kết quả</button></p>':''}`;
   const f=$('#oForm');f.onsubmit=e=>{e.preventDefault();const q=$('#oQ').value.trim();if(!q)return;onl.pre=null;onl.q=q;onlSearch(false)};
   $('#oPd').onchange=e=>{onl.pdOnly=e.target.checked;LS.set('pdOnly',onl.pdOnly);renderOnline()};
   const oc=$('#oCat');if(oc)oc.onchange=e=>{onl.cat=e.target.value};
+  lpMark();
 }
 async function saveOnline(x,catId){
   if(x.saved)return'ok';
   let blob;
-  try{const r=await fetch(x.src);if(!r.ok)throw new Error('http');blob=await r.blob()}
-  catch{const t={id:uid(),kind:'url',name:x.name,url:x.page,src:x.src,dur:0,cm:x.cm,lic:x.lic};catTracks(catId).push(t);x.saved=true;return'link'}
+  for(const u of [x.src,...(x.srcs||[]).filter(y=>y!==x.src)]){try{const r=await fetch(u);if(!r.ok)continue;blob=await r.blob();x.src=u;break}catch{}}
+  if(!blob){const t={id:uid(),kind:'url',name:x.name,url:x.page,src:x.src,dur:0,cm:x.cm,lic:x.lic};catTracks(catId).push(t);x.saved=true;return'link'}
   const t={id:uid(),kind:'file',name:x.name,key:uid(),dur:0,size:blob.size,cm:x.cm,lic:x.lic,page:x.page};
   await DB.putA(t.key,blob);
   const u=URL.createObjectURL(blob);t.dur=await probe(u);URL.revokeObjectURL(u);
