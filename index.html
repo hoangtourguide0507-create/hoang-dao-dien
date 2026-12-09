@@ -220,33 +220,7 @@ td.m.drop{outline:2px dashed var(--red);outline-offset:-5px}
 .bdirs small{color:var(--mute);white-space:nowrap}
 .prog{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin:8px 0 6px}
 .prog i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
-.srcl{margin:0;padding:0;list-style:none}
-.srcl li{padding:10px 0;border-bottom:1px solid var(--rule);font-size:14px}
-.srcl li:last-child{border-bottom:0}
-.srcl a{font-weight:600;color:var(--ink)}
-.srcl span{display:block;color:var(--mute)}
 .ltabs button{font-size:13px}
-.ochips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
-.ochip{border:1px solid var(--rule);background:var(--paper);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:34px;text-align:left}
-.ochip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.oform{display:flex;gap:8px;margin:0 0 8px}
-.oform .fld{margin:0}
-.orow{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
-.oname{font-size:14px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
-.oname small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
-.osave{min-height:36px!important;font-size:13px!important;padding:0 10px!important}
-.osave[disabled]{opacity:.55;cursor:default}
-.ofoot{padding:10px 12px;border:1px solid var(--rule);border-radius:12px;background:var(--soft);margin:4px 0 8px}
-.ofoot .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
-.ofoot select{min-height:40px;margin:0;flex:1;min-width:150px}
-.omsg{font-size:14px;color:var(--mute);padding:14px 0}
-.orow.on{background:var(--redbg);border-radius:10px}
-.opick{border:0;background:none;padding:4px 0;text-align:left;cursor:pointer;color:inherit;min-height:44px}
-.opick:hover .oname{text-decoration:underline}
-.oplay{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid var(--rule);border-radius:999px;background:var(--paper);cursor:pointer;font-size:13px;font-weight:500;white-space:nowrap}
-.oplay svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7}
-.orow.on .oplay{border-color:var(--red);color:var(--red)}
-.orow{grid-template-columns:auto minmax(0,1fr) auto!important}
 .lpx{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .lpx .btn{min-height:36px;font-size:13px;padding:0 10px}
 .lpx .sw{min-height:36px;font-size:13px}
@@ -255,14 +229,14 @@ td.m.drop{outline:2px dashed var(--red);outline-offset:-5px}
 <aside class="lib" id="lib" hidden aria-label="Kho nhạc sân khấu">
   <div class="lhead"><h2>Kho nhạc sân khấu</h2><button class="x" id="libClose" aria-label="Đóng kho nhạc">×</button></div>
   <p class="lsub">Bấm tên bài để phát ra show; bấm tai nghe để nghe thử, tua thoải mái. Thả tim hoặc lưu vào album theo mood.</p>
-  <div class="ltabs" role="tablist"><button type="button" data-ltab="cat">Tình huống</button><button type="button" data-ltab="alb" id="ltabAlb">Album</button><button type="button" data-ltab="onl">Nhạc miễn phí</button></div>
+  <div class="ltabs" role="tablist"><button type="button" data-ltab="cat">Tình huống</button><button type="button" data-ltab="alb" id="ltabAlb">Album</button></div>
   <div class="lsearch"><input class="fld" id="libQ" type="search" placeholder="Tìm bài hoặc nhóm…" aria-label="Tìm trong kho nhạc"></div>
   <div class="lbody" id="libList"></div>
   <div class="lpv" id="lpv" hidden>
     <button type="button" class="lpb" id="lpPlay" aria-label="Tạm dừng nghe thử"></button>
     <div><div class="lbl">Nghe thử</div><div class="nn" id="lpName"></div><input type="range" id="lpSeek" min="0" max="1000" value="0" aria-label="Tua bài nghe thử"><div class="lpt"><span id="lpCur">0:00</span><span id="lpLen">0:00</span></div></div>
     <button type="button" class="x" id="lpClose" aria-label="Tắt nghe thử">×</button>
-    <div class="lpx"><button type="button" class="btn" id="lpBack">−10 giây</button><button type="button" class="btn" id="lpFwd">+30 giây</button><span id="lpOnl" hidden><button type="button" class="btn" id="lpPrev">Bài trước</button> <button type="button" class="btn" id="lpNext">Bài sau</button> <button type="button" class="btn pri" id="lpSave">Lưu bài này</button></span><label class="sw" id="lpAutoL" hidden><input type="checkbox" id="lpAuto"> Tự chuyển bài</label></div>
+    <div class="lpx"><button type="button" class="btn" id="lpBack">−10 giây</button><button type="button" class="btn" id="lpFwd">+30 giây</button></div>
   </div>
 </aside>
 
@@ -411,20 +385,6 @@ dialog label{display:block;font-size:14px;font-weight:500;margin-bottom:12px}
   <div class="drow"><button type="button" class="btn" id="bCancel">Huỷ</button><button type="button" class="btn pri" id="bGo">Nhập</button></div>
 </dialog>
 
-<dialog id="srcDlg">
-  <h2>Nguồn nhạc miễn phí, dùng hợp pháp</h2>
-  <p class="sub">Tải về máy (mp3), gom vào thư mục theo mood hoặc tình huống, rồi bấm “Nhập cả thư mục”.</p>
-  <ul class="srcl">
-    <li><a href="https://musopen.org" target="_blank" rel="noopener">Musopen</a><span>Nhạc cổ điển, thính phòng: bản thu được đưa vào phạm vi công cộng. Tài khoản miễn phí giới hạn số lượt tải mỗi ngày.</span></li>
-    <li><a href="https://commons.wikimedia.org/wiki/Category:Musopen" target="_blank" rel="noopener">Wikimedia Commons · Musopen</a><span>Kho bản thu cổ điển công cộng, nhiều file .ogg; Safari trên iPhone có thể không phát, nên đổi sang mp3.</span></li>
-    <li><a href="https://freepd.com" target="_blank" rel="noopener">FreePD</a><span>Nhạc nền nhiều thể loại, giấy phép CC0: dùng thương mại, không cần ghi nguồn.</span></li>
-    <li><a href="https://pixabay.com/music/" target="_blank" rel="noopener">Pixabay Music</a><span>Kho rất lớn (piano, strings, lounge, epic…), miễn phí cả mục đích thương mại, không bắt buộc ghi nguồn.</span></li>
-    <li><a href="https://freemusicarchive.org" target="_blank" rel="noopener">Free Music Archive</a><span>Nhiều giấy phép khác nhau: xem kỹ từng bài, chọn bài cho phép dùng thương mại.</span></li>
-  </ul>
-  <p class="hint">Bài hát và bản phối thương mại (nhạc Việt, nhạc pop, bản cover) thường cần giấy phép biểu diễn công cộng khi phát ở sự kiện.</p>
-  <div class="drow"><button type="button" class="btn pri" data-close>Đóng</button></div>
-</dialog>
-
 <dialog id="colDlg">
   <h2>Cột trong kịch bản</h2>
   <p class="sub">Thêm cột riêng như Ánh sáng, LED, Phụ trách. Bỏ chọn để ẩn cột cho đỡ rối, dữ liệu vẫn giữ.</p>
@@ -498,19 +458,19 @@ const TRASH='<svg viewBox="0 0 16 16"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h
 
 /* ---------- music library: preset groups ---------- */
 const CATS=[
-  {id:'sfx',name:'Hiệu ứng ngắn',over:true,desc:'Âm thanh vài giây, phát chồng lên nhạc đang chạy mà không tắt nó.',tip:'Các hiệu ứng tạo sẵn bên dưới chạy được ngay, không cần file và không cần mạng.',kw:['drum roll','whoosh','applause']},
+  {id:'sfx',name:'Hiệu ứng ngắn',over:true,desc:'Âm thanh vài giây (vỗ tay, trống dồn, ting, whoosh…), phát chồng lên nhạc đang chạy mà không tắt nó.',tip:'Thả file hiệu ứng của bạn vào nhóm này; bài nào trong nhóm cũng tự phát chồng.',kw:['drum roll','whoosh','applause']},
   {id:'mine',name:'Đoạn nhạc đã lưu',desc:'Bài và đoạn cắt bạn lưu từ các show.',tip:'Bấm biểu tượng lưu cạnh bài nhạc trong một dòng kịch bản để giữ lại bài đó (kể cả đoạn đã cắt) dùng cho show sau.',kw:[]},
   {id:'vip',name:'Lãnh đạo, khách VIP lên sân khấu',desc:'Chủ tịch đi từ dưới lên phát biểu, mời đại diện lên nhận hoa, ra mắt ban lãnh đạo.',tip:'Chọn bài 30–60 giây có đoạn cao trào. Bật khi MC đọc tên, nhân vật lên tới bục thì dừng để nhạc nhỏ dần.',kw:['epic corporate entrance','cinematic trailer','heroic orchestral']},
-  {id:'open',name:'Khai mạc, mở màn',desc:'Đếm ngược mở màn, chiếu logo, tiết mục mở đầu.',tip:'Ghép Đếm ngược 3‑2‑1 và Dâng trào + Boom trong nhóm Hiệu ứng ngắn để mở màn có lực.',kw:['cinematic opening','logo reveal','epic intro']},
+  {id:'open',name:'Khai mạc, mở màn',desc:'Đếm ngược mở màn, chiếu logo, tiết mục mở đầu.',tip:'Ghép một hiệu ứng ngắn (đếm ngược, boom) trước bài mở màn để vào chương trình có lực.',kw:['cinematic opening','logo reveal','epic intro']},
   {id:'award',name:'Trao giải, vinh danh',desc:'Công bố người thắng giải, lên nhận cúp, chụp ảnh trao thưởng.',tip:'Một bài dùng chung cho mọi lượt trao, mỗi lượt bấm lại từ đầu.',kw:['award ceremony','victory fanfare','triumphant orchestral']},
   {id:'game',name:'Mini game, giao lưu',desc:'Phần chơi trò chơi, mời khách lên sân khấu, hoạt náo.',tip:'Chuẩn bị 2–3 bài để đổi không khí giữa các vòng chơi.',kw:['funny game show','quirky upbeat','happy ukulele']},
-  {id:'think',name:'Suy nghĩ, đếm giờ',desc:'Khách suy nghĩ trả lời, đếm ngược 10–30 giây.',tip:'Dùng kèm Đúng rồi / Sai rồi trong nhóm Hiệu ứng ngắn.',kw:['quiz thinking music','countdown 30 seconds','ticking clock']},
+  {id:'think',name:'Suy nghĩ, đếm giờ',desc:'Khách suy nghĩ trả lời, đếm ngược 10–30 giây.',tip:'Dùng kèm hiệu ứng đúng / sai trong nhóm Hiệu ứng ngắn.',kw:['quiz thinking music','countdown 30 seconds','ticking clock']},
   {id:'suspense',name:'Hồi hộp, công bố kết quả',desc:'Quay số may mắn, công bố giải đặc biệt, mở phong bì.',tip:'Trống dồn chạy đến lúc MC hô tên thì bấm Chũm chọe.',kw:['suspense tension','drum roll reveal','dramatic build up']},
   {id:'emotion',name:'Cảm xúc, tri ân',desc:'Cảm ơn cha mẹ, tri ân khách hàng, chiếu ảnh kỷ niệm, đọc thơ.',tip:'Để âm lượng nhỏ dưới giọng MC, tránh bài có lời.',kw:['emotional piano','sentimental strings','nhạc không lời cảm động']},
   {id:'wedding',name:'Cô dâu chú rể, nghi lễ cưới',desc:'Cô dâu chú rể tiến vào, rót rượu, cắt bánh, trao nhẫn.',tip:'Nhạc tiến vào nên có đoạn mở nhẹ để cửa mở xong mới lên cao trào.',kw:['wedding entrance instrumental','romantic grand entrance','canon in D']},
   {id:'toast',name:'Nâng ly, chúc mừng',desc:'Khai tiệc, nâng ly, mừng thành công, sinh nhật công ty.',tip:'Bấm ngay khi MC hô “Dô” hoặc “Chúc mừng”.',kw:['celebration party','happy birthday instrumental','champagne toast']},
-  {id:'ribbon',name:'Cắt băng, ký kết, nghi thức',desc:'Cắt băng khánh thành, ký kết hợp tác, bấm nút khởi động.',tip:'Dâng trào + Boom hợp với khoảnh khắc bấm nút khởi động.',kw:['grand opening ceremony','signing ceremony','inspiring corporate']},
-  {id:'chamber',name:'Nhạc thính phòng, cổ điển',desc:'Tứ tấu đàn dây, piano, violin, cello cổ điển cho gala, tiệc cưới, đón khách sang trọng.',tip:'Bản nhạc cổ điển đã hết bản quyền nhưng bản thu thì thường còn; ưu tiên bản thu công cộng như Musopen.',kw:['string quartet','Vivaldi Four Seasons','Bach cello suite','Mozart Eine kleine Nachtmusik','Pachelbel Canon','Debussy Clair de lune']},
+  {id:'ribbon',name:'Cắt băng, ký kết, nghi thức',desc:'Cắt băng khánh thành, ký kết hợp tác, bấm nút khởi động.',tip:'Một hiệu ứng dâng trào hoặc boom hợp với khoảnh khắc bấm nút khởi động.',kw:['grand opening ceremony','signing ceremony','inspiring corporate']},
+  {id:'chamber',name:'Nhạc thính phòng, cổ điển',desc:'Tứ tấu đàn dây, piano, violin, cello cổ điển cho gala, tiệc cưới, đón khách sang trọng.',tip:'Nên cắt sẵn đoạn đẹp nhất và để âm lượng vừa phải khi dùng làm nhạc nền.',kw:['string quartet','Vivaldi Four Seasons','Bach cello suite','Mozart Eine kleine Nachtmusik','Pachelbel Canon','Debussy Clair de lune']},
   {id:'instr',name:'Nhạc không lời hiện đại',desc:'Piano, guitar, violin, lounge không lời cho phần ăn tối, chiếu ảnh, giao lưu.',tip:'Tạo thư mục con theo mood (Lãng mạn, Sang trọng, Nhẹ nhàng…) rồi nhập cả thư mục cho nhanh.',kw:['piano instrumental','acoustic guitar instrumental','violin instrumental','lounge instrumental']},
   {id:'bgm',name:'Nhạc nền đón khách, ăn tối',desc:'Đón khách, check-in, dùng bữa, giải lao, lúc ban nhạc nghỉ.',tip:'Chọn bài dài, không lời, âm lượng vừa đủ để khách vẫn trò chuyện.',kw:['lounge jazz','bossa nova dinner','acoustic instrumental']},
   {id:'close',name:'Bế mạc, chụp ảnh chung',desc:'Cảm ơn và chào tạm biệt, chụp ảnh tập thể, tiễn khách.',tip:'Bật khi MC mời mọi người lên chụp ảnh chung.',kw:['uplifting outro','feel good ending']}
@@ -526,67 +486,7 @@ const ALBUMS=[
   {id:'m-tense',name:'Hồi hộp',desc:'Quay số, công bố kết quả, đếm ngược.'},
   {id:'m-chill',name:'Nhẹ nhàng',desc:'Đón khách, ăn tối, nhạc nền.'}
 ];
-/* built-in effects: id, name, seconds, loops */
-const GENS=[
-  ['roll','Trống dồn',8,1],['rollcrash','Trống dồn + chũm chọe',6.5,0],['crash','Chũm chọe',3,0],
-  ['riserboom','Dâng trào + Boom',6.5,0],['riser','Dâng trào',4.3,0],['boom','Boom',2.6,0],['whoosh','Vút (whoosh)',1.4,0],
-  ['fanfare','Kèn chào mừng',2.6,0],['applause','Vỗ tay',6,0],['correct','Đúng rồi',1.2,0],['wrong','Sai rồi',1.2,0],
-  ['ding','Ting',1.8,0],['count','Đếm ngược 3‑2‑1',4,0],['tick','Đồng hồ tích tắc',4,1],['heart','Nhịp tim hồi hộp',8,1]
-];
-const BUILTIN=GENS.map(g=>({id:'gen-'+g[0],kind:'gen',gen:g[0],name:g[1],dur:g[2],loop:!!g[3],over:true,builtin:true}));
-
-/* ---------- effect synthesiser (renders to WAV once, then plays like a file) ---------- */
-const SR=44100;
-function synth(id,ctx){
-  const out=ctx.createGain();out.gain.value=.8;out.connect(ctx.destination);
-  const nb=ctx.createBuffer(1,SR*3,SR);{const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
-  const N=(t,{type='bandpass',freq=2000,q=1,dur=.08,gain=1})=>{const s=ctx.createBufferSource();s.buffer=nb;const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;const g=ctx.createGain();g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(out);s.start(t,Math.random()*Math.max(0,2.9-dur),dur+.02)};
-  const T=(t,{f=440,f2=0,dur=.5,type='sine',gain=.5,att=.005})=>{const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+att);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(out);o.start(t);o.stop(t+dur+.05)};
-  const roll=(t0,len,cres)=>{for(let t=t0;t<t0+len;t+=.036+Math.random()*.008){const k=cres?.22+.78*((t-t0)/len)**1.6:.5+Math.random()*.12;N(t,{freq:1900,q:.7,dur:.07,gain:k});N(t,{freq:210,q:1.2,dur:.05,gain:k*.55})}};
-  const crash=t=>{N(t,{type:'highpass',freq:4500,dur:2.8,gain:.9});N(t,{freq:8000,q:.6,dur:1.4,gain:.6});T(t,{f:95,f2:40,dur:.8,gain:.6,att:.002})};
-  const riser=(t0,len)=>{
-    const s=ctx.createBufferSource();s.buffer=nb;s.loop=true;const f=ctx.createBiquadFilter();f.type='bandpass';f.Q.value=2;f.frequency.setValueAtTime(250,t0);f.frequency.exponentialRampToValueAtTime(7000,t0+len);
-    const g=ctx.createGain();g.gain.setValueAtTime(.02,t0);g.gain.exponentialRampToValueAtTime(.9,t0+len);g.gain.linearRampToValueAtTime(0,t0+len+.05);s.connect(f).connect(g).connect(out);s.start(t0);s.stop(t0+len+.1);
-    const o=ctx.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(90,t0);o.frequency.exponentialRampToValueAtTime(720,t0+len);const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;
-    const g2=ctx.createGain();g2.gain.setValueAtTime(.001,t0);g2.gain.exponentialRampToValueAtTime(.35,t0+len);g2.gain.linearRampToValueAtTime(0,t0+len+.05);o.connect(lp).connect(g2).connect(out);o.start(t0);o.stop(t0+len+.1)};
-  const boom=t=>{T(t,{f:120,f2:28,dur:2.2,gain:1,att:.003});N(t,{type:'lowpass',freq:500,dur:.6,gain:1});N(t,{type:'highpass',freq:3000,dur:.25,gain:.4})};
-  const brass=(t,f,d,g=.25)=>[-5,5].forEach(c=>{const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=c;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(700,t);lp.frequency.linearRampToValueAtTime(2800,t+.06);lp.frequency.exponentialRampToValueAtTime(1400,t+d);const e=ctx.createGain();e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+.03);e.gain.setValueAtTime(g*.85,t+d*.7);e.gain.linearRampToValueAtTime(0,t+d);o.connect(lp).connect(e).connect(out);o.start(t);o.stop(t+d+.05)});
-  switch(id){
-    case'roll':roll(0,8,false);break;
-    case'rollcrash':roll(0,4,true);crash(4);break;
-    case'crash':crash(0);break;
-    case'riser':riser(0,4);break;
-    case'boom':boom(0);break;
-    case'riserboom':riser(0,4);boom(4);crash(4);break;
-    case'whoosh':{const s=ctx.createBufferSource();s.buffer=nb;const f=ctx.createBiquadFilter();f.type='bandpass';f.Q.value=1.4;f.frequency.setValueAtTime(400,0);f.frequency.exponentialRampToValueAtTime(3500,.55);f.frequency.exponentialRampToValueAtTime(500,1.2);const g=ctx.createGain();g.gain.setValueAtTime(.001,0);g.gain.exponentialRampToValueAtTime(1,.5);g.gain.exponentialRampToValueAtTime(.001,1.25);s.connect(f).connect(g).connect(out);s.start(0);s.stop(1.3);break}
-    case'fanfare':[0,.17,.34].forEach(t=>brass(t,392,.14));[523.25,659.25,783.99].forEach(f=>brass(.51,f,1.9,.2));break;
-    case'applause':for(let i=0;i<2400;i++){const t=Math.random()*5.8;const env=Math.min(1,t/.8)*Math.min(1,(5.9-t)/1.6);if(Math.random()>env)continue;N(t,{freq:800+Math.random()*1900,q:1.2,dur:.012+Math.random()*.03,gain:.2+Math.random()*.5})}break;
-    case'correct':[[0,784],[.1,988],[.2,1318.5]].forEach(([t,f],i)=>{T(t,{f,dur:i<2?.35:.9,gain:.45});T(t,{f:f*2,dur:.3,gain:.12})});break;
-    case'wrong':[[0,196,.32],[.36,147,.7]].forEach(([t,f,d])=>{T(t,{f,dur:d,type:'square',gain:.28,att:.01});T(t,{f:f*1.01,dur:d,type:'sawtooth',gain:.18,att:.01})});break;
-    case'ding':T(0,{f:1568,dur:1.7,gain:.6,att:.002});T(0,{f:3136,dur:.7,gain:.18,att:.002});T(0,{f:2349,dur:1,gain:.1,att:.002});break;
-    case'count':[0,1,2].forEach(t=>T(t,{f:880,dur:.2,gain:.5}));T(3,{f:1760,dur:.9,gain:.55});break;
-    case'tick':for(let i=0;i<8;i++){const t=i*.5;N(t,{type:'highpass',freq:i%2?2500:3800,dur:.03,gain:.9});T(t,{f:i%2?900:1400,dur:.04,gain:.2,att:.001})}break;
-    case'heart':for(let i=0;i<10;i++){const t=i*.8;T(t,{f:62,f2:42,dur:.2,gain:1,att:.004});T(t+.24,{f:58,f2:40,dur:.18,gain:.7,att:.004})}break;
-  }
-}
-function toWav(buf){
-  const d=buf.getChannelData(0);let pk=0;for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>pk)pk=a}
-  const k=pk>0?.89/pk:1,n=d.length,ab=new ArrayBuffer(44+n*2),v=new DataView(ab);
-  const W=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
-  W(0,'RIFF');v.setUint32(4,36+n*2,true);W(8,'WAVE');W(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);W(36,'data');v.setUint32(40,n*2,true);
-  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[i]*k))*32767,true);
-  return new Blob([ab],{type:'audio/wav'});
-}
-const genCache=new Map();
-function genURL(id){
-  if(genCache.has(id))return genCache.get(id);
-  const g=GENS.find(x=>x[0]===id);if(!g)return Promise.reject(new Error('missing'));
-  const p=(async()=>{const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;const ctx=new OAC(1,Math.ceil(g[2]*SR),SR);synth(id,ctx);const buf=await ctx.startRendering();return URL.createObjectURL(toWav(buf))})();
-  p.catch(()=>genCache.delete(id));genCache.set(id,p);return p;
-}
-let warmed=false;
-function warmGens(){if(warmed)return;warmed=true;let i=0;const next=()=>{if(i>=GENS.length)return;genURL(GENS[i++][0]).finally(()=>setTimeout(next,30))};setTimeout(next,200)}
-
+const BUILTIN=[];
 /* ---------- storage: IndexedDB, falls back to memory ---------- */
 const mem={shows:new Map(),audio:new Map(),lib:null};
 let idb=null;
@@ -666,7 +566,7 @@ const allAlbs=()=>[...ALBUMS,...lib.albs.map(a=>({...a,custom:true}))];
 const albItems=id=>(lib.alb[id]||=[]);
 const inAlb=(id,tid)=>(lib.alb[id]||[]).includes(tid);
 const libTrack=tid=>{for(const k in lib.tracks){const t=lib.tracks[k].find(x=>x.id===tid);if(t)return t}return BUILTIN.find(t=>t.id===tid)||null};
-const catList=c=>[...(c.id==='sfx'?BUILTIN:[]),...catTracks(c.id)];
+const catList=c=>catTracks(c.id);
 function findTrack(tid){
   for(const r of cur.rows)for(const t of r.tracks)if(t.id===tid)return{t};
   for(const k in lib.tracks)for(const t of lib.tracks[k])if(t.id===tid)return{t};
@@ -724,15 +624,15 @@ function renderLib(){
   if($('#lib').hidden)return;
   document.querySelectorAll('[data-ltab]').forEach(b=>{b.classList.toggle('on',b.dataset.ltab===libTab);b.setAttribute('aria-selected',b.dataset.ltab===libTab)});
   const nf=(lib.alb.fav||[]).length;$('#ltabAlb').textContent='Album'+(nf?' · '+nf+' ♥':'');
-  $('#libQ').closest('.lsearch').hidden=libTab==='onl';
-  if(libTab==='onl'){renderOnline();return}
   const q=$('#libQ').value.trim().toLowerCase();
   if(libTab==='alb'){renderAlbums(q);return}
   storeLine();
   const total=Object.values(lib.tracks).reduce((a,x)=>a+x.length,0);
   const bar=libSel?`<div class="selbar"><b>Đã chọn ${libSel.size} bài</b><button class="btn stop" data-seldel${libSel.size?'':' disabled'}>Xoá khỏi kho</button><button class="btn" data-selcancel>Huỷ</button></div>`
-    :`<div class="lbulk edit-only"><button class="btn" data-bulkdir>Nhập cả thư mục</button><button class="btn" data-bulkfiles>Chọn nhiều file</button>${total?'<button class="btn" data-selstart>Chọn để xoá</button>':''}<button class="lnk" data-sources>Nguồn nhạc miễn phí</button><p class="lstore" id="lstore">${total} bài trong kho</p></div>`;
-  $('#libList').innerHTML=bar+allCats().map(c=>{
+    :`<div class="lbulk edit-only"><button class="btn" data-bulkdir>Nhập cả thư mục</button><button class="btn" data-bulkfiles>Chọn nhiều file</button>${total?'<button class="btn" data-selstart>Chọn để xoá</button>':''}<p class="lstore" id="lstore">${total} bài trong kho</p></div>`;
+  const cmIds=[];for(const k in lib.tracks)for(const t of lib.tracks[k])if(t.cm)cmIds.push(t.id);
+  const cmNote=cmIds.length&&!libSel?`<div class="selbar" style="position:static"><b>${cmIds.length} bài tải từ kho miễn phí cũ</b><button class="btn" data-cmdel>Xoá hết các bài này</button></div>`:'';
+  $('#libList').innerHTML=bar+cmNote+allCats().map(c=>{
     const all=catList(c);
     if(c.id==='mine'&&!all.length&&!q)return'';
     const hitCat=!q||c.name.toLowerCase().includes(q)||(c.desc||'').toLowerCase().includes(q);
@@ -741,7 +641,6 @@ function renderLib(){
     const open=q||openCats.has(c.id);
     return `<details class="cat" data-cat="${esc(c.id)}"${open?' open':''}><summary>${esc(c.name)}<span class="n">${all.length?all.length+' bài':'trống'}</span></summary>
 ${c.desc?`<p class="cdesc">${esc(c.desc)}</p>`:''}${c.tip?`<p class="ctip">${esc(c.tip)}</p>`:''}
-${c.kw.length?`<div class="kws">Gợi ý tìm: ${c.kw.map(k=>`<button class="kw" data-kw="${esc(k)}" title="Chép từ khoá">${esc(k)}</button>`).join('')}</div>`:''}
 ${libSel&&catTracks(c.id).length?`<p style="margin:0 0 8px"><button class="lnk" data-selall="${esc(c.id)}">Chọn / bỏ chọn cả nhóm</button></p>`:''}<div class="trks">${list.map(t=>libSel?(t.builtin?'':`<label class="trk" style="cursor:pointer"><input type="checkbox" class="selbox" data-sel="${esc(t.id)}"${libSel.has(t.id)?' checked':''} aria-label="Chọn ${esc(t.name)}">${trackHTML(t,'').replace(/^<div class="trk">|<\/div>$/g,'')}</label>`):trackHTML(t,libTools(t,t.builtin?'':`data-lrm="${esc(t.id)}"`))).join('')||(all.length?'':'<p class="lempty">Chưa có bài nào. Thêm file hoặc link vào nhóm này.</p>')}
 <div class="cfoot edit-only"><button class="addt" style="flex:1" data-addcat="${esc(c.id)}">+ Thêm nhạc vào nhóm</button>${c.custom?`<button class="lnk" data-delcat="${esc(c.id)}">Xoá nhóm</button>`:''}</div></div></details>`;
   }).join('')+`<p class="edit-only" style="margin:16px 0 0"><button class="btn" data-newcat>+ Tạo nhóm mới</button></p>`;
@@ -817,7 +716,6 @@ function stop(d){const p=playing;if(!p)return;if(d==null)d=fadeOf(p.t);playing=n
 function stopLayer(tid,d){const L=layers.get(tid);if(!L)return;if(d==null)d=fadeOf(L.t,.5);layers.delete(tid);lockOff();paint();fadeOut(L,d)}
 function stopAll(){lpStop();stop();[...layers.values()].forEach(L=>stopLayer(L.tid,fadeOf(L.t)))}
 async function srcFor(t){
-  if(t.kind==='gen')return genURL(t.gen);
   if(t.kind==='file'){let u=urls.get(t.key);if(!u){const b=await DB.getA(t.key);if(!b)throw new Error('missing');u=URL.createObjectURL(b);urls.set(t.key,u)}return u}
   return t.src;
 }
@@ -982,10 +880,8 @@ function removeLib(ids){
   let n=0;
   for(const k in lib.tracks){const keep=[];for(const t of lib.tracks[k]){if(gone.has(t.id)){n++;if(playing&&playing.tid===t.id)stop(0);stopLayer(t.id,0);if(lp&&lp.t.id===t.id)lpStop()}else keep.push(t)}lib.tracks[k]=keep}
   for(const k in lib.alb)lib.alb[k]=lib.alb[k].filter(x=>!gone.has(x));
-  const have=new Set();for(const k in lib.tracks)for(const t of lib.tracks[k])if(t.cm)have.add(t.cm);
-  onl.items.forEach(x=>{x.saved=have.has(x.cm)});
   saveLib();renderLib();paint();
-  toast(n===1?'Đã xoá 1 bài khỏi kho':'Đã xoá '+n+' bài khỏi kho',{label:'Hoàn tác',fn:()=>{if(!libUndo)return;const d=JSON.parse(libUndo);lib.tracks=d.tracks;lib.alb=d.alb;libUndo=null;const h=new Set();for(const k in lib.tracks)for(const t of lib.tracks[k])if(t.cm)h.add(t.cm);onl.items.forEach(x=>{x.saved=h.has(x.cm)});saveLib();renderLib();paint();toast('Đã khôi phục')}});
+  toast(n===1?'Đã xoá 1 bài khỏi kho':'Đã xoá '+n+' bài khỏi kho',{label:'Hoàn tác',fn:()=>{if(!libUndo)return;const d=JSON.parse(libUndo);lib.tracks=d.tracks;lib.alb=d.alb;libUndo=null;saveLib();renderLib();paint();toast('Đã khôi phục')}});
 }
 
 /* ---------- library preview (nghe thử) ---------- */
@@ -994,10 +890,7 @@ const PAUSE='<svg viewBox="0 0 16 16"><rect x="3.5" y="2.5" width="3" height="11
 function lpMark(){
   const id=lp&&lp.t.id;
   document.querySelectorAll('[data-prev]').forEach(b=>b.classList.toggle('pvon',!!id&&b.dataset.prev===id));
-  document.querySelectorAll('.orow').forEach(r=>r.classList.toggle('on',!!id&&r.dataset.oid===id));
-  document.querySelectorAll('.oplay').forEach(b=>{const on=!!id&&b.dataset.prev===id;b.lastChild.textContent=on?(lp.a&&!lp.a.paused?' Đang nghe':' Nghe tiếp'):' Nghe thử'});
-  if(lp){const p=!lp.a||lp.a.paused;$('#lpPlay').innerHTML=p?ICON.play:PAUSE;$('#lpPlay').setAttribute('aria-label',p?'Nghe tiếp':'Tạm dừng nghe thử');
-    const o=onlTrack(lp.t.id);$('#lpOnl').hidden=$('#lpAutoL').hidden=!o;if(o){$('#lpSave').textContent=o.saved?'Đã lưu':'Lưu bài này';$('#lpSave').disabled=!!o.saved}}
+  if(lp){const p=!lp.a||lp.a.paused;$('#lpPlay').innerHTML=p?ICON.play:PAUSE;$('#lpPlay').setAttribute('aria-label',p?'Nghe tiếp':'Tạm dừng nghe thử');}
 }
 function lpStop(){if(lp){const a=lp.a;if(a){a.onended=null;a.pause();a.removeAttribute('src');a.load()}lp=null}$('#lpv').hidden=true;lpMark()}
 async function lpOpen(t,force){
@@ -1014,17 +907,9 @@ async function lpOpen(t,force){
   }
   if(lp===L){lpStop();toast('Không phát được bài này')}
 }
-function lpEnded(){if(lp&&onlTrack(lp.t.id)&&$('#lpAuto').checked)lpNext(1);else lpMark()}
-function lpNext(dir){
-  if(!lp)return;const vis=onlVisible(),i=vis.findIndex(x=>x.id===lp.t.id),n=vis[i+dir];
-  if(!n){toast(dir>0?(onl.more?'Hết danh sách đang hiện, bấm “Tải thêm kết quả”':'Đã hết danh sách'):'Đây là bài đầu tiên');lpMark();return}
-  lpOpen(n,true);const r=document.querySelector(`.orow[data-oid="${CSS.escape(n.id)}"]`);if(r)r.scrollIntoView({block:'nearest'});
-}
+function lpEnded(){lpMark()}
 $('#lpBack').onclick=()=>{if(lp&&lp.a)lp.a.currentTime=Math.max(lp.t.in||0,lp.a.currentTime-10)};
 $('#lpFwd').onclick=()=>{if(lp&&lp.a){const[,s1]=lpSeg();lp.a.currentTime=Math.min(s1?s1-1:lp.a.currentTime+30,lp.a.currentTime+30)}};
-$('#lpPrev').onclick=()=>lpNext(-1);$('#lpNext').onclick=()=>lpNext(1);
-$('#lpAuto').checked=LS.get('lpAuto',true);$('#lpAuto').onchange=e=>LS.set('lpAuto',e.target.checked);
-$('#lpSave').onclick=async()=>{const o=lp&&onlTrack(lp.t.id);if(!o||o.saved)return;$('#lpSave').disabled=true;$('#lpSave').textContent='Đang lưu…';try{const r=await saveOnline(o,onl.cat);saveLib();const c=allCats().find(x=>x.id===onl.cat);toast((r==='link'?'Đã lưu dạng link':'Đã lưu về kho')+' · nhóm '+(c?c.name:''))}catch{toast('Không lưu được bài này')}renderOnline();lpMark()};
 function lpSeg(){const a=lp.a,full=isFinite(a.duration)&&a.duration>0?a.duration:(lp.t.dur||0);const s0=lp.t.in||0,s1=lp.t.out?Math.min(lp.t.out,full||lp.t.out):full;return[s0,s1]}
 function lpTick(){
   if(!lp||!lp.a)return;const a=lp.a,[s0,s1]=lpSeg();if(!s1)return;
@@ -1141,96 +1026,6 @@ $('#bGo').onclick=async()=>{
   libTab='cat';LS.set('libTab','cat');$('#bulkDlg').close();renderLib();paint();
   toast(quota?`Bộ nhớ đầy: đã thêm ${ok} bài, dừng lại`:`Đã thêm ${ok} bài vào kho${skip?', bỏ qua '+skip+' bài trùng':''}${fail?', lỗi '+fail+' file':''}`);
 };
-
-/* ---------- free online library (Wikimedia Commons) ---------- */
-const OPRE=[
-  {id:'quartet',name:'Tứ tấu, thính phòng',q:'musopen (quartet OR quintet OR trio)',cat:'chamber'},
-  {id:'piano',name:'Piano cổ điển',q:'musopen piano',cat:'chamber'},
-  {id:'strings',name:'Violin, cello',q:'musopen (violin OR cello)',cat:'chamber'},
-  {id:'waltz',name:'Valse, nhạc khiêu vũ',q:'musopen (waltz OR valse OR minuet)',cat:'bgm'},
-  {id:'baroque',name:'Bach, Vivaldi, Handel',q:'musopen (Bach OR Vivaldi OR Handel)',cat:'chamber'},
-  {id:'romantic',name:'Chopin, Schubert, Mozart',q:'musopen (Chopin OR Schubert OR Mozart)',cat:'chamber'},
-  {id:'epic',name:'Giao hưởng hùng tráng',q:'musopen (symphony OR overture)',cat:'vip'},
-  {id:'wedding',name:'Nhạc cưới cổ điển',q:'"wedding march" OR "bridal chorus" OR "Canon in D"',cat:'wedding'},
-  {id:'band',name:'Kèn đồng, hành khúc',q:'"Marine Band" march',cat:'open'}
-];
-let onl={pre:null,q:'',items:[],offset:0,more:false,loading:false,err:'',pdOnly:LS.get('pdOnly',true),cat:'chamber',bulk:null};
-const cleanName=t=>t.replace(/^File:/,'').replace(/\.(ogg|oga|flac|wav|mp3|opus|webm)$/i,'').replace(/_/g,' ').trim();
-const isPD=l=>/public domain|cc0|^pd|pdm/i.test(l||'');
-const strip=h=>{const d=document.createElement('div');d.innerHTML=h||'';return d.textContent.trim()};
-function pickSrc(v){
-  const d=v.derivatives||[],srcs=[];let fmt='';
-  const mp3=d.find(x=>/audio\/mpeg/.test(x.type||''));if(mp3){srcs.push(mp3.src);fmt='mp3'}
-  d.filter(x=>/audio\//.test(x.type||'')&&x.transcodekey&&x!==mp3).forEach(x=>{srcs.push(x.src);fmt=fmt||'ogg'});
-  if((/^audio\//.test(v.mime||'')||/ogg/.test(v.mime||''))&&!(v.size>60e6)&&!srcs.includes(v.url)){srcs.push(v.url);fmt=fmt||(v.url.split('.').pop()||'').toLowerCase()}
-  return srcs.length?{src:srcs[0],srcs,fmt}:null;
-}
-async function onlSearch(more){
-  if(onl.loading)return;
-  if(!more){onl.items=[];onl.offset=0;onl.more=false;onl.err=''}
-  onl.loading=true;renderOnline();
-  const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search&gsrnamespace=6&gsrlimit=40'
-    +'&gsroffset='+onl.offset+'&gsrsearch='+encodeURIComponent(onl.q+' filetype:audio')
-    +'&prop=videoinfo&viprop=url|size|mime|derivatives|extmetadata&viextmetadatafilter=LicenseShortName|Artist';
-  try{
-    const r=await fetch(u);if(!r.ok)throw new Error('http');
-    const j=await r.json();
-    const pages=((j.query&&j.query.pages)||[]).slice().sort((a,b)=>(a.index||0)-(b.index||0));
-    const have=new Set();for(const k in lib.tracks)for(const t of lib.tracks[k])if(t.cm)have.add(t.cm);
-    for(const pg of pages){
-      const v=(pg.videoinfo||pg.imageinfo||[])[0];if(!v)continue;
-      const s=pickSrc(v);if(!s)continue;
-      const em=v.extmetadata||{},lic=strip(em.LicenseShortName&&em.LicenseShortName.value)||'?';
-      if(onl.items.some(x=>x.cm===pg.pageid))continue;
-      onl.items.push({cm:pg.pageid,id:'cm-'+pg.pageid,kind:'url',name:cleanName(pg.title),src:s.src,srcs:s.srcs,fmt:s.fmt,lic,pd:isPD(lic),artist:strip(em.Artist&&em.Artist.value).slice(0,60),page:v.descriptionurl||('https://commons.wikimedia.org/wiki/'+encodeURIComponent(pg.title)),size:v.size||0,saved:have.has(pg.pageid),dur:0});
-    }
-    onl.more=!!(j.continue&&j.continue.gsroffset!=null);onl.offset=onl.more?j.continue.gsroffset:onl.offset;
-  }catch(e){onl.err='Không kết nối được kho Wikimedia Commons. Tính năng này cần mạng và cần mở app từ trang web riêng (GitHub Pages), không chạy trong bản xem thử trên Claude.'}
-  onl.loading=false;renderOnline();lpMark();
-}
-const onlTrack=id=>onl.items.find(x=>x.id===id)||null;
-function onlVisible(){return onl.items.filter(x=>!onl.pdOnly||x.pd)}
-function renderOnline(){
-  if($('#lib').hidden||libTab!=='onl')return;
-  const vis=onlVisible(),unsaved=vis.filter(x=>!x.saved).length,B=onl.bulk;
-  $('#libList').innerHTML=`<p style="margin:0 0 8px;font-size:14px"><b>Bấm vào tên bài để nghe thử ngay, không cần tải về.</b> Thích bài nào thì bấm Lưu.</p><p class="hint" style="margin:0 0 10px">Bản thu nhạc cổ điển, thính phòng ở phạm vi công cộng trên <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> (phần lớn do Musopen tặng). Cần mạng khi tìm và tải; tải về rồi thì chạy offline.</p>
-<div class="ochips">${OPRE.map(p=>`<button class="ochip${onl.pre===p.id?' on':''}" data-opre="${p.id}">${esc(p.name)}</button>`).join('')}</div>
-<form class="oform" id="oForm"><input class="fld" id="oQ" type="search" placeholder="Hoặc gõ: Debussy, nocturne, harp…" value="${esc(onl.pre?'':onl.q)}" aria-label="Tìm nhạc miễn phí"><button class="btn" type="submit">Tìm</button></form>
-<label class="bopt" style="font-size:14px"><input type="checkbox" id="oPd"${onl.pdOnly?' checked':''}><span>Chỉ hiện bản thu công cộng (Public domain, CC0), dùng thoải mái ở sự kiện</span></label>
-${onl.err?`<p class="omsg">${esc(onl.err)}</p>`:''}
-${!onl.q&&!onl.err?'<p class="omsg">Chọn một kho ở trên để bắt đầu.</p>':''}
-${onl.q&&!onl.err&&vis.length?`<div class="ofoot">
-  <div class="hint" style="margin:0">${vis.length} bài đang hiện${onl.items.length!==vis.length?' (ẩn '+(onl.items.length-vis.length)+' bài cần ghi nguồn)':''}${B?' · '+esc(B.txt):''}</div>
-  <div class="row2"><select class="fld" id="oCat" aria-label="Lưu vào nhóm">${allCats().filter(c=>c.id!=='sfx').map(c=>`<option value="${esc(c.id)}"${c.id===onl.cat?' selected':''}>Lưu vào: ${esc(c.name)}</option>`).join('')}</select>
-  ${B?'<button class="btn stop" data-ostop style="min-height:40px;font-size:14px">Dừng tải</button>':unsaved?`<button class="btn" data-oall style="min-height:40px;font-size:14px">Lưu tất cả ${unsaved} bài</button>`:''}</div></div>`:''}
-<div>${vis.map(x=>`<div class="orow${lp&&lp.t.id===x.id?' on':''}" data-oid="${esc(x.id)}"><button class="oplay" data-prev="${esc(x.id)}" aria-label="Nghe thử ${esc(x.name)}">${HEADP}<span> Nghe thử</span></button><button class="opick" data-prev="${esc(x.id)}"><div class="oname">${esc(x.name)}<small>${esc(x.pd?'Công cộng':x.lic+' · cần ghi nguồn')} · ${esc(x.fmt)}${x.artist?' · '+esc(x.artist):''}</small></div></button>${x.saved?`<button class="btn osave" data-ounsave="${esc(x.id)}"${B?' disabled':''} title="Xoá bài này khỏi kho">Bỏ lưu</button>`:`<button class="btn osave" data-osave="${esc(x.id)}"${B?' disabled':''}>Lưu</button>`}</div>`).join('')}</div>
-${onl.loading?'<p class="omsg">Đang tìm…</p>':''}
-${onl.q&&!onl.loading&&!onl.err&&!vis.length?'<p class="omsg">Không có bài phù hợp'+(onl.pdOnly&&onl.items.length?' (thử bỏ chọn “Chỉ hiện bản thu công cộng”)':'')+'.</p>':''}
-${onl.more&&!onl.loading&&!onl.err?'<p style="margin:12px 0 0"><button class="btn" data-omore>Tải thêm kết quả</button></p>':''}`;
-  const f=$('#oForm');f.onsubmit=e=>{e.preventDefault();const q=$('#oQ').value.trim();if(!q)return;onl.pre=null;onl.q=q;onlSearch(false)};
-  $('#oPd').onchange=e=>{onl.pdOnly=e.target.checked;LS.set('pdOnly',onl.pdOnly);renderOnline()};
-  const oc=$('#oCat');if(oc)oc.onchange=e=>{onl.cat=e.target.value};
-  lpMark();
-}
-async function saveOnline(x,catId){
-  if(x.saved)return'ok';
-  let blob;
-  for(const u of [x.src,...(x.srcs||[]).filter(y=>y!==x.src)]){try{const r=await fetch(u);if(!r.ok)continue;blob=await r.blob();x.src=u;break}catch{}}
-  if(!blob){const t={id:uid(),kind:'url',name:x.name,url:x.page,src:x.src,dur:0,cm:x.cm,lic:x.lic};catTracks(catId).push(t);x.saved=true;return'link'}
-  const t={id:uid(),kind:'file',name:x.name,key:uid(),dur:0,size:blob.size,cm:x.cm,lic:x.lic,page:x.page};
-  await DB.putA(t.key,blob);
-  const u=URL.createObjectURL(blob);t.dur=await probe(u);URL.revokeObjectURL(u);
-  catTracks(catId).push(t);x.saved=true;return'ok';
-}
-async function onlSaveMany(list){
-  const catId=onl.cat,B={cancel:false,txt:''};onl.bulk=B;
-  let done=0,ok=0,link=0,fail=0;const total=list.length,q=[...list];
-  const ui=()=>{B.txt=`Đang tải ${done}/${total}`;renderOnline();lpMark()};ui();
-  const worker=async()=>{while(q.length&&!B.cancel){const x=q.shift();try{const r=await saveOnline(x,catId);r==='link'?link++:ok++}catch(e){fail++;if(e&&e.name==='QuotaExceededError')B.cancel=true}done++;if(done%5===0)saveLib();ui()}};
-  await Promise.all([worker(),worker()]);
-  onl.bulk=null;saveLib();renderOnline();lpMark();
-  toast(`Đã lưu ${ok} bài về máy${link?', '+link+' bài lưu dạng link (cần mạng)':''}${fail?', lỗi '+fail:''}`);
-}
 
 /* ---------- trim editor ---------- */
 const fmtT=s=>{s=Math.round(Math.max(0,s||0)*10)/10;const m=Math.floor(s/60),x=(s-m*60).toFixed(1);return m+':'+(+x<10?'0':'')+x};
@@ -1528,7 +1323,7 @@ rowsEl.addEventListener('drop',e=>{const td=e.target.closest('td.m');if(!td||liv
 /* ---------- events: library drawer ---------- */
 function setLib(open){
   $('#lib').hidden=!open;$('#libBtn').setAttribute('aria-expanded',open);document.body.classList.toggle('libopen',open);LS.set('lib',open);
-  if(open){renderLib();paint();warmGens()}else lpStop()
+  if(open){renderLib();paint()}else lpStop()
 }
 $('#libBtn').onclick=()=>setLib($('#lib').hidden);
 $('#libClose').onclick=()=>setLib(false);
@@ -1540,19 +1335,12 @@ $('#libList').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.play){toggle(b.dataset.play);return}
   if(b.dataset.set){openSet(b.dataset.set);return}
-  if(b.dataset.prev){const t=libTrack(b.dataset.prev)||onlTrack(b.dataset.prev);if(t)lpOpen(t);return}
-  if(b.dataset.opre){const p=OPRE.find(x=>x.id===b.dataset.opre);onl.pre=p.id;onl.q=p.q;onl.cat=p.cat;onlSearch(false);return}
-  if('omore' in b.dataset){onlSearch(true);return}
-  if(b.dataset.ounsave){const x=onlTrack(b.dataset.ounsave);if(!x)return;const ids=[];for(const k in lib.tracks)for(const t of lib.tracks[k])if(t.cm===x.cm)ids.push(t.id);if(ids.length)removeLib(ids);else{x.saved=false;renderOnline()}return}
-  if(b.dataset.osave){const x=onlTrack(b.dataset.osave);if(!x)return;b.disabled=true;b.textContent='Đang tải…';try{const r=await saveOnline(x,onl.cat);saveLib();toast(r==='link'?'Đã lưu dạng link (cần mạng khi phát)':'Đã lưu “'+x.name+'” về máy')}catch{toast('Không lưu được bài này')}renderOnline();lpMark();return}
-  if('oall' in b.dataset){const list=onlVisible().filter(x=>!x.saved);if(list.length>30&&!await ask('Tải '+list.length+' bài về máy?','Mỗi bài khoảng 3–15 MB; cần mạng ổn định. Có thể bấm Dừng tải bất cứ lúc nào.','Tải về'))return;onlSaveMany(list);return}
-  if('ostop' in b.dataset){if(onl.bulk)onl.bulk.cancel=true;return}
+  if(b.dataset.prev){const t=libTrack(b.dataset.prev);if(t)lpOpen(t);return}
   if(b.dataset.fav){toggleFav(b.dataset.fav);return}
   if(b.dataset.alb){openAlb(b.dataset.alb,false);return}
   if(b.dataset.addalb){openAdd({cat:'mine',alb:b.dataset.addalb});return}
   if('bulkdir' in b.dataset){$('#dirIn').value='';$('#dirIn').click();return}
   if('bulkfiles' in b.dataset){$('#bulkIn').value='';$('#bulkIn').click();return}
-  if('sources' in b.dataset){$('#srcDlg').showModal();return}
   if('newalb' in b.dataset){catMode='alb';$('#catH').textContent='Album mới';$('#catSub').textContent='Ví dụ: Nhạc tất niên, Nhạc cưới miền Tây, Nhạc khách sạn 5 sao.';$('#catNameL').textContent='Tên album';$('#catName').value='';$('#catDesc').value='';$('#catDlg').showModal();return}
   if(b.dataset.arm){const[a,tid]=b.dataset.arm.split('|');const it=albItems(a),i=it.indexOf(tid);if(i>=0)it.splice(i,1);saveLib();renderLib();paint();return}
   if(b.dataset.delalb){const a=lib.albs.find(x=>x.id===b.dataset.delalb);if(!a)return;if(!await ask('Xoá album “'+a.name+'”?','Chỉ xoá album, các bài vẫn còn trong kho.','Xoá album'))return;lib.albs=lib.albs.filter(x=>x!==a);delete lib.alb[a.id];saveLib();renderLib();paint();return}
@@ -1560,6 +1348,7 @@ $('#libList').addEventListener('click',async e=>{
   if(b.dataset.addcat){openAdd({cat:b.dataset.addcat});return}
   if('newcat' in b.dataset){catMode='cat';$('#catH').textContent='Nhóm nhạc mới';$('#catSub').textContent='Ví dụ: Nhạc chủ đề của khách hàng, Nhạc Tết, Nhạc tiệc tất niên.';$('#catNameL').textContent='Tên nhóm';$('#catName').value='';$('#catDesc').value='';$('#catDlg').showModal();return}
   if(b.dataset.lrm){removeLib([b.dataset.lrm]);return}
+  if('cmdel' in b.dataset){const ids=[];for(const k in lib.tracks)for(const t of lib.tracks[k])if(t.cm)ids.push(t.id);removeLib(ids);return}
   if('selstart' in b.dataset){libSel=new Set();renderLib();paint();return}
   if('selcancel' in b.dataset){libSel=null;renderLib();paint();return}
   if('seldel' in b.dataset){if(libSel&&libSel.size){const ids=[...libSel];libSel=null;removeLib(ids)}return}
@@ -1652,6 +1441,9 @@ applyTheme(LS.get('theme','light'));
   try{navigator.storage?.persist?.()}catch{}
   try{shows=await DB.all()}catch{shows=[]}
   try{const l=await DB.getLib();if(l)lib={id:'lib',tracks:l.tracks||{},cats:l.cats||[],alb:l.alb||{},albs:l.albs||[]}}catch{}
+  {let changed=false;for(const sh of shows)for(const r of sh.rows){const n=r.tracks.length;r.tracks=r.tracks.filter(t=>t.kind!=='gen');if(r.tracks.length!==n){changed=true;DB.put(sh).catch(()=>{})}}
+   for(const k in lib.alb){const n=lib.alb[k].length;lib.alb[k]=lib.alb[k].filter(x=>!String(x).startsWith('gen-'));if(n!==lib.alb[k].length)changed=true}
+   if(changed)DB.putLib(lib).catch(()=>{})}
   try{gc(await DB.keysA())}catch{}
   shows.sort((a,b)=>(a.created||0)-(b.created||0));
   const last=LS.get('cur',null);
