@@ -379,6 +379,13 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
 .tm{font-variant-numeric:tabular-nums}
 .trb{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 .trb .btn{min-height:40px;font-size:14px;padding:0 12px}
+.shtr{margin:4px 0 14px}.shtr .plist{max-height:min(38vh,300px);margin-top:8px}
+.shtg{position:sticky;top:0;z-index:1;background:var(--soft);font-size:12px;font-weight:600;color:var(--mute);padding:6px 12px;border-bottom:1px solid var(--rule);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shti{display:flex!important;align-items:center;gap:10px;min-height:44px;margin:0!important;padding:4px 12px;border-bottom:1px solid var(--rule);font-weight:400!important;cursor:pointer}
+.shti input{width:20px;height:20px;margin:0;accent-color:var(--red);flex:none}
+.shti span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shti small{color:var(--mute);font-size:12px;white-space:nowrap}
+.shti.off span{color:var(--mute);text-decoration:line-through}
 @media(max-width:520px){.trf{grid-template-columns:1fr 1fr}}
 </style>
 <dialog id="addDlg">
@@ -469,6 +476,10 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
     <label class="bopt"><input type="checkbox" id="shCols"><span>Kèm các cột riêng (Ánh sáng, Phụ trách…)</span></label>
     <label class="bopt"><input type="checkbox" id="shEmpty" checked><span>Kèm cả các dòng chưa có nhạc (để khách thấy toàn bộ chương trình)</span></label>
     <label class="bopt"><input type="checkbox" id="shZip" checked><span>Nén nhạc cho nhẹ (MP3 128kbps, đủ để nghe thử)</span></label>
+    <div class="shtr"><div class="trh"><b>Bài gửi khách</b><span class="du" id="shTrSum"></span></div>
+      <p class="hint" style="margin:2px 0 0">Bỏ tích để ẩn bài khỏi trang nghe thử. Bài vẫn nằm nguyên trong kịch bản.</p>
+      <div class="plist" id="shTrList"></div>
+      <div class="trb" id="shTrBar"><button type="button" class="lnk" id="shTrAll">Chọn hết</button><button type="button" class="lnk" id="shTrNone">Bỏ hết</button></div></div>
     <label>Link tự hết hạn sau<select class="fld" id="shDays"><option value="14">14 ngày</option><option value="30">30 ngày</option><option value="60" selected>60 ngày</option><option value="180">6 tháng</option><option value="365">1 năm</option></select></label>
   </div>
   <div id="shRes" hidden>
@@ -729,7 +740,7 @@ function libTools(t,rm){const id=esc(t.id),f=inAlb('fav',t.id);
 function trackHTML(t,tools){
   const on=isOn(t.id);
   const v=t.vol??100;
-  const tags=[t.kind==='yt'?'YouTube · không phát':t.kind==='url'?'link':'',v<100?v+'%':'',t.fin?'fade vào':'',t.fout===0?'dừng ngay':t.fout>0?'fade ra '+fadeLabel(t.fout):'',(t.in||t.out)?'đã cắt':'',t.endFade?'fade cuối':'',t.loop?'lặp':'',t.over?'chồng':''].filter(Boolean).map(x=>`<span class="tag">${x}</span>`).join('');
+  const tags=[t.kind==='yt'?'YouTube · không phát':t.kind==='url'?'link':'',v<100?v+'%':'',t.fin?'fade vào':'',t.fout===0?'dừng ngay':t.fout>0?'fade ra '+fadeLabel(t.fout):'',(t.in||t.out)?'đã cắt':'',t.endFade?'fade cuối':'',t.loop?'lặp':'',t.over?'chồng':'',t.noShare?'không gửi khách':''].filter(Boolean).map(x=>`<span class="tag">${x}</span>`).join('');
   return `<div class="trk"><button class="play${on?' on':''}" data-play="${esc(t.id)}" data-d="${segLen(t)}" aria-pressed="${on}"><span class="ic">${on?ICON.stop:ICON.play}</span><span class="nm">${esc(t.name)}${tags}</span><span class="du">${segLen(t)?fmt(segLen(t)):''}</span><span class="bar"></span></button>${tools||''}</div>`;
 }
 const visCols=()=>(cur.cols||[]).filter(c=>!c.hidden);
@@ -1554,7 +1565,7 @@ function viewerHTML(d){
   const e=esc,today=new Date(),dt=String(today.getDate()).padStart(2,'0')+'/'+String(today.getMonth()+1).padStart(2,'0')+'/'+today.getFullYear();
   const body=d.rows.map(r=>{
     if(r.sec)return `<h2 class="sec">${e(r.content)}</h2>`;
-    const mus=r.tracks.map(t=>t.src?`<figure><figcaption>${e(t.name)}${t.dur?` <span>· ${fmt(t.dur)}</span>`:''}</figcaption><audio controls preload="none" src="${t.src}"></audio></figure>`
+    const mus=r.tracks.map(t=>t.src?`<figure><figcaption>${e(t.name)}${t.dur?` <span>· ${fmt(t.dur)}</span>`:''}</figcaption><audio controls preload="none" src="${e(t.src)}"></audio></figure>`
       :`<figure><figcaption>${e(t.name)} <span>· ${t.href?`<a href="${e(t.href)}" target="_blank" rel="noopener">nghe qua link</a>`:'chưa kèm file'}</span></figcaption></figure>`).join('');
     return `<section class="m"><div class="t">${e(r.time||'')}</div><div class="c">${e(r.content||'')}</div>${r.xs.map(x=>`<div class="x"><b>${e(x.name)}:</b> ${e(x.val)}</div>`).join('')}${r.script?`<details><summary>Lời dẫn MC</summary><p>${e(r.script)}</p></details>`:''}${mus?`<div class="mus">${mus}</div>`:''}</section>`;
   }).join('\n');
@@ -1593,36 +1604,60 @@ ${body}
 </body></html>`;
 }
 let shareJob=null;
+/* chọn bài gửi khách: bỏ tích để ẩn bài khỏi trang nghe thử, bài vẫn nằm nguyên trong kịch bản */
+const shareRows=()=>cur.rows.filter(r=>r.type!=='sec'&&r.tracks.length);
+const kbOf=(t,zip)=>t.kind!=='file'?0:zip?segLen(t)*16:(!(t.in||t.out)&&t.size?t.size/1024:segLen(t)*16);
+function renderShareTracks(){
+  const zip=$('#shZip').checked,rows=shareRows();
+  let n=0,on=0,sec=0,kb=0;
+  $('#shTrList').innerHTML=rows.map(r=>`<div class="shtg">${esc([r.time,(r.content||'').split('\n')[0]].filter(Boolean).join(' · ')||'Dòng chưa có nội dung')}</div>`+r.tracks.map(t=>{
+    n++;const inc=!t.noShare;if(inc){on++;sec+=t.kind==='file'?segLen(t):0;kb+=kbOf(t,zip)}
+    const meta=t.kind!=='file'?'link, không kèm được':[segLen(t)?fmt(segLen(t)):'',(t.in||t.out)?'đã cắt':'chưa cắt'].filter(Boolean).join(' · ');
+    return `<label class="shti${inc?'':' off'}"><input type="checkbox" data-shtr="${esc(t.id)}"${inc?' checked':''}><span>${esc(t.name)}</span><small>${esc(meta)}</small></label>`}).join('')).join('')
+    ||'<p class="hint" style="padding:12px">Show này chưa gắn bài nhạc nào.</p>';
+  $('#shTrSum').textContent=n?`Gửi ${on}/${n} bài`+(sec?` · ${fmt(sec)} nhạc`+(kb?` · khoảng ${gb(kb*1024)}`:''):''):'';
+  $('#shTrBar').hidden=!n;
+}
+$('#shTrList').addEventListener('change',e=>{const c=e.target.closest('[data-shtr]');if(!c)return;for(const r of cur.rows)for(const t of r.tracks)if(t.id===c.dataset.shtr){if(c.checked)delete t.noShare;else t.noShare=true}save();renderShareTracks();render()});
+const shSetAll=v=>{for(const r of shareRows())for(const t of r.tracks){if(v)delete t.noShare;else t.noShare=true}save();renderShareTracks();render()};
+$('#shTrAll').onclick=()=>shSetAll(true);$('#shTrNone').onclick=()=>shSetAll(false);
+$('#shZip').addEventListener('change',renderShareTracks);
 function openShare(){
   $('#shTitle').value=cur.title;$('#shNote').value=LS.get('shNote','');
   $('#shOpts').hidden=false;$('#shProg').hidden=true;$('#shBar').parentElement.hidden=false;$('#shBar').style.width='0';$('#shRes').hidden=true;$('#shGo').hidden=$('#shFile').hidden=false;$('#shCancel').textContent='Huỷ';
-  $('#shareDlg').showModal();
+  renderShareTracks();$('#shareDlg').showModal();
 }
 $('#shareBtn').onclick=openShare;$('#shareBtn2').onclick=openShare;
 $('#shCancel').onclick=()=>{if(shareJob){shareJob.cancel=true;$('#shTxt').textContent='Đang dừng…'}else $('#shareDlg').close()};
 $('#shareDlg').addEventListener('cancel',e=>{if(shareJob)e.preventDefault()});
-async function buildShare(J){
+/* put(blob) trả về địa chỉ nhạc: data: khi tải file về hoặc máy chủ cũ, link riêng từng bài khi máy chủ mới */
+async function buildShare(J,put){
   const withScript=$('#shScript').checked,withCols=$('#shCols').checked,withEmpty=$('#shEmpty').checked,zip=$('#shZip').checked;
   LS.set('shNote',$('#shNote').value);
   const txt=m=>{$('#shTxt').textContent=m};
   let lame=null;if(zip){txt('Đang chuẩn bị bộ nén nhạc…');try{lame=await loadLame()}catch{txt('Không tải được bộ nén, nhạc sẽ giữ định dạng gốc.');await new Promise(r=>setTimeout(r,800))}}
   const cols=withCols?(cur.cols||[]).filter(c=>!c.hidden):[];
-  const total=cur.rows.reduce((a,r)=>a+r.tracks.length,0);let done=0,skipped=0;
+  const total=cur.rows.reduce((a,r)=>a+r.tracks.filter(t=>!t.noShare).length,0);let done=0,skipped=0,bytes=0,big=0;
   const cache=new Map(),rows=[];
   for(const r of cur.rows){
     if(J.cancel)throw new Error('cancel');
     if(r.type==='sec'){rows.push({sec:true,content:r.content});continue}
-    if(!r.tracks.length&&!withEmpty)continue;
+    const inc=r.tracks.filter(t=>!t.noShare);
+    if(!inc.length&&!withEmpty)continue;
     const tracks=[];
-    for(const t of r.tracks){
+    for(const t of inc){
       if(J.cancel)throw new Error('cancel');
-      txt(`Đang xử lý nhạc ${done+1}/${total}: ${t.name}`);$('#shBar').style.width=(done/Math.max(1,total)*90)+'%';
+      J.label=`Bài ${done+1}/${total}: ${t.name}`;txt('Đang xử lý '+J.label);$('#shBar').style.width=(done/Math.max(1,total)*95)+'%';
       let src=null,href=null;
       if(t.kind==='file'){
         const k=[t.key,t.in||0,t.out||0,t.fin||0,t.endFade||0,t.vol??100].join('|');
-        if(!cache.has(k)){const b=await DB.getA(t.key);if(b){let c;try{c=await clipAudio(t,b,lame)}catch{c=b}cache.set(k,await toDataURL(c))}else cache.set(k,null)}
+        if(!cache.has(k)){const b=await DB.getA(t.key);let u=null;
+          if(b){let c;try{c=await clipAudio(t,b,lame)}catch{c=b}
+            if(J.cancel)throw new Error('cancel');
+            if(J.max&&c.size>J.max)big++;else{u=await put(c);bytes+=c.size}}
+          cache.set(k,u)}
         src=cache.get(k);if(!src)skipped++;
-      }else{href=t.url||t.src||(t.vid?'https://youtu.be/'+t.vid:null);skipped++}
+      }else{href=t.url||t.src||null;skipped++}
       tracks.push({name:t.name,dur:segLen(t),src,href});done++;
     }
     rows.push({time:r.time,content:r.content,script:withScript?r.script:'',xs:cols.map(c=>({name:c.name,val:(r.x||{})[c.id]||''})).filter(x=>x.val),tracks});
@@ -1631,39 +1666,55 @@ async function buildShare(J){
   const title=$('#shTitle').value.trim()||cur.title;
   const html=viewerHTML({title,note:$('#shNote').value.trim(),rows,nMoments:rows.filter(r=>!r.sec).length,nTracks:total-skipped});
   const fn=(title+' - nghe thu').replace(/[\\/:*?"<>|&#'·]/g,' ').replace(/\s+/g,' ').trim().slice(0,90)+'.html';
-  return{blob:new Blob([html],{type:'text/html'}),fn,title,skipped};
+  const blob=new Blob([html],{type:'text/html'});
+  return{blob,fn,title,skipped,big,bytes:bytes+blob.size};
 }
 const PUB_DEFAULT={'socue-share.hoangtourguide0507.workers.dev':'https://event.mcthienan.com/nghe/?'};
 const linkCfg=()=>{const url=(LS.get('shareUrl','')||'').replace(/\/+$/,'');let host='';try{host=new URL(url).host}catch{}const pub=LS.get('sharePub',null);return{url,key:LS.get('shareKey',''),pub:pub!=null?pub:(PUB_DEFAULT[host]||'')}};
 const pubLink=(id,raw)=>{const p=linkCfg().pub;return p?p+id:raw};
-function upload(cfg,blob,title,days){return new Promise((res,rej)=>{
-  const x=new XMLHttpRequest();x.open('POST',cfg.url+'/api/share?days='+days);
-  x.setRequestHeader('Authorization','Bearer '+cfg.key);x.setRequestHeader('Content-Type','text/html');x.setRequestHeader('X-Title',encodeURIComponent(title));
-  x.upload.onprogress=e=>{if(e.lengthComputable){$('#shBar').style.width=(90+e.loaded/e.total*10)+'%';$('#shTxt').textContent=`Đang tải lên ${gb(e.loaded)} / ${gb(e.total)}…`}};
-  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch{}x.status<300&&j.url?res(j):rej(new Error(j.error||('Máy chủ trả lỗi '+x.status)))};
+function send(cfg,method,path,blob,headers,onp){return new Promise((res,rej)=>{
+  const x=new XMLHttpRequest();x.open(method,cfg.url+path);
+  x.setRequestHeader('Authorization','Bearer '+cfg.key);for(const k in headers)x.setRequestHeader(k,headers[k]);
+  x.upload.onprogress=e=>{if(e.lengthComputable&&onp)onp(e.loaded,e.total)};
+  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch{}x.status<300&&j.ok?res(j):rej(new Error(j.error||('Máy chủ trả lỗi '+x.status)))};
   x.onerror=()=>rej(new Error('Không kết nối được máy chủ link. Kiểm tra mạng và địa chỉ máy chủ.'));x.send(blob);
 })}
+const LIMIT=24*1024*1024;
 async function runShare(mode){
   if(shareJob)return;
   const cfg=linkCfg();
   if(mode==='link'&&(!cfg.url||!cfg.key)){openLinkSetup('Cần cài đặt máy chủ link một lần trước khi tạo link.');return}
-  const J={cancel:false};shareJob=J;
+  const J={cancel:false,label:''};shareJob=J;
   $('#shOpts').hidden=true;$('#shProg').hidden=false;$('#shRes').hidden=true;$('#shGo').hidden=$('#shFile').hidden=true;$('#shCancel').textContent='Dừng';
   const txt=m=>{$('#shTxt').textContent=m};
+  const days=+$('#shDays').value;let id=null;
   try{
-    const {blob,fn,title,skipped}=await buildShare(J);
-    const note=skipped?` ${skipped} bài dạng link hoặc thiếu file không được kèm.`:'';
+    let put=toDataURL,v2=false;
+    if(mode==='link'){
+      txt('Đang kết nối máy chủ link…');
+      try{const info=await api('/api/info');v2=info.v>=2}catch(e){if(/mã|401/i.test(e.message))throw e}
+      if(v2){
+        id=(await api('/api/new',{method:'POST'})).id;J.max=LIMIT;let n=0;
+        put=async b=>{const k=++n;const r=await send(cfg,'PUT',`/api/audio/${id}/${k}?days=${days}`,b,{'Content-Type':b.type||'audio/mpeg'},(l,t)=>txt(`Đang tải lên ${J.label} · ${gb(l)} / ${gb(t)}`));return r.url};
+      }
+    }
+    const {blob,fn,title,skipped,big,bytes}=await buildShare(J,put);
+    const note=(skipped-big?` ${skipped-big} bài dạng link hoặc thiếu file không được kèm.`:'')+(big?` ${big} bài nặng hơn 24 MB không được kèm, hãy cắt ngắn bài đó.`:'');
     if(mode==='file'){
       const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-      $('#shBar').style.width='100%';txt(`Đã tạo “${fn}” (${gb(blob.size)}).${note} Nếu không thấy file tải về, hãy mở app từ trang GitHub Pages.`);
+      $('#shBar').style.width='100%';txt(`Đã tạo “${fn}” (${gb(blob.size)}).${note}`);
     }else{
-      if(blob.size>24*1024*1024)throw new Error(`Trang nặng ${gb(blob.size)}, vượt giới hạn 24 MB. Hãy bật nén nhạc hoặc cắt các đoạn nhạc ngắn hơn.`);
-      const days=+$('#shDays').value;const r=await upload(cfg,blob,title,days);
+      if(blob.size>LIMIT)throw new Error(`Trang nặng ${gb(blob.size)}, vượt giới hạn 24 MB. Hãy bỏ bớt bài trong danh sách “Bài gửi khách”, hoặc cập nhật code máy chủ mới nhất (worker/socue-share.js) để mỗi bài được lưu riêng.`);
+      const hd={'Content-Type':'text/html','X-Title':encodeURIComponent(title),'X-Bytes':String(bytes)};
+      const onp=(l,t)=>{$('#shBar').style.width=(95+l/t*5)+'%';txt(`Đang tải trang lên ${gb(l)} / ${gb(t)}…`)};
+      const r=v2?await send(cfg,'PUT',`/api/share/${id}?days=${days}`,blob,hd,onp):await send(cfg,'POST',`/api/share?days=${days}`,blob,hd,onp);
+      id=null;
       const link=pubLink(r.id,r.url);$('#shBar').parentElement.hidden=true;$('#shRes').hidden=false;$('#shLink').value=link;$('#shOpen').href=link;
-      txt(`Đã tạo link (${gb(blob.size)}), tự hết hạn sau ${days} ngày.${note}`);
+      txt(`Đã tạo link (${gb(bytes)}), tự hết hạn sau ${days} ngày.${note}${v2?'':' Máy chủ đang chạy bản cũ: cập nhật code mới để gửi được chương trình dài.'}`);
       try{await navigator.clipboard.writeText(link);toast('Đã chép link, dán vào Zalo để gửi khách')}catch{}
     }
   }catch(err){txt(err&&err.message==='cancel'?'Đã dừng.':'Chưa xong: '+(err&&err.message||err))}
+  if(id)api('/api/share/'+id,{method:'DELETE'}).catch(()=>{});
   $('#shCancel').textContent='Đóng';shareJob=null;
 }
 $('#shGo').onclick=()=>runShare('link');
@@ -1711,7 +1762,7 @@ $('#expXls').onclick=async()=>{
   const ws=X.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:16},{wch:40},{wch:60},...cols.map(()=>({wch:24})),{wch:36}];
   const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Kịch bản');
   const fn=(cur.title||'Kich ban').replace(/[\\/:*?"<>|&#']/g,' ').replace(/\s+/g,' ').trim().slice(0,80)+'.xlsx';
-  try{X.writeFile(wb,fn);toast('Đã xuất '+fn+' (nếu không thấy file, hãy mở app từ trang GitHub Pages)')}catch{toast('Trình duyệt chặn tải file ở đây; hãy mở app từ trang GitHub Pages')}
+  try{X.writeFile(wb,fn);toast('Đã xuất '+fn)}catch{toast('Trình duyệt chặn tải file ở đây; hãy mở app tại director.mcthienan.com')}
 };
 rowsEl.addEventListener('dragover',e=>{const td=e.target.closest('td.m');if(!td||live)return;e.preventDefault();document.querySelectorAll('td.m.drop').forEach(x=>x!==td&&x.classList.remove('drop'));td.classList.add('drop')});
 rowsEl.addEventListener('dragleave',e=>{const td=e.target.closest('td.m');if(td&&!td.contains(e.relatedTarget))td.classList.remove('drop')});

@@ -1,15 +1,21 @@
-// Sổ Cue · máy chủ link chia sẻ (Cloudflare Worker + KV)
+// Sổ Cue · máy chủ link chia sẻ (Cloudflare Worker + KV) · phiên bản 2
 // Cài đặt: xem hướng dẫn trong README.md, mục "Link chia sẻ cho khách".
 // Cần 2 cấu hình trong Cloudflare:
 //   - KV namespace gắn vào Worker với tên biến: SHARES
 //   - Secret tên SHARE_KEY: mã bí mật, app dùng mã này để được tải lên / xoá
+//
+// Cách lưu: mỗi link gồm một trang (khoá = mã link) và từng bài nhạc lưu riêng
+// (khoá = a:<mã link>:<số thứ tự>), nên giới hạn 24 MB tính cho từng mục chứ
+// không cho cả chương trình. Trang và nhạc cùng tự hết hạn.
 
-const MAX_BYTES = 24 * 1024 * 1024; // KV giới hạn 25 MB mỗi trang
+const VERSION = 2;
+const MAX_BYTES = 24 * 1024 * 1024; // KV giới hạn 25 MiB mỗi mục
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS',
-  'Access-Control-Allow-Headers': 'Authorization,Content-Type,X-Title',
+  'Access-Control-Allow-Methods': 'GET,HEAD,POST,PUT,DELETE,OPTIONS',
+  'Access-Control-Allow-Headers': 'Authorization,Content-Type,X-Title,X-Bytes',
+  'Access-Control-Expose-Headers': 'Content-Range,Content-Length,Accept-Ranges',
   'Access-Control-Max-Age': '86400'
 };
 
@@ -21,6 +27,7 @@ function newId() {
   const bytes = crypto.getRandomValues(new Uint8Array(12));
   return Array.from(bytes, b => abc[b % abc.length]).join('');
 }
+const cleanId = s => String(s || '').replace(/[^a-z0-9]/g, '').slice(0, 40);
 
 function authed(req, env) {
   const key = env.SHARE_KEY || '';
@@ -34,6 +41,58 @@ const page = (title, text, status) => new Response(
   { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex' } }
 );
 
+const daysOf = url => Math.min(365, Math.max(1, +(url.searchParams.get('days') || 60)));
+const lenOf = req => +(req.headers.get('Content-Length') || 0);
+
+async function putPage(req, env, url, id) {
+  const len = lenOf(req);
+  if (!len) return json({ error: 'Thiếu nội dung' }, 400);
+  if (len > MAX_BYTES) return json({ error: 'Trang quá lớn (tối đa 24 MB). Hãy cập nhật code máy chủ mới nhất để nhạc được lưu riêng từng bài.' }, 413);
+  const days = daysOf(url);
+  let title = '';
+  try { title = decodeURIComponent(req.headers.get('X-Title') || '').slice(0, 160); } catch (e) {}
+  const bytes = Math.max(len, +(req.headers.get('X-Bytes') || 0));
+  await env.SHARES.put(id, req.body, { expirationTtl: days * 86400, metadata: { title, created: Date.now(), bytes, days } });
+  return json({ ok: true, id, url: `${url.origin}/s/${id}`, days });
+}
+
+async function deleteShare(env, id) {
+  await env.SHARES.delete(id);
+  let cursor;
+  do {
+    const r = await env.SHARES.list({ prefix: `a:${id}:`, cursor });
+    await Promise.all(r.keys.map(k => env.SHARES.delete(k.name)));
+    cursor = r.list_complete ? null : r.cursor;
+  } while (cursor);
+}
+
+async function serveAudio(req, env, id, n) {
+  const { value, metadata } = await env.SHARES.getWithMetadata(`a:${id}:${n}`, { type: 'arrayBuffer' });
+  if (!value) return new Response('Không còn file nhạc này', { status: 404, headers: CORS });
+  const size = value.byteLength;
+  const base = {
+    ...CORS,
+    'Content-Type': (metadata && metadata.type) || 'audio/mpeg',
+    'Accept-Ranges': 'bytes',
+    'Cache-Control': 'private, max-age=86400',
+    'X-Robots-Tag': 'noindex'
+  };
+  const head = req.method === 'HEAD';
+  const range = req.headers.get('Range');
+  const m = range && /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+  if (m && (m[1] !== '' || m[2] !== '')) {
+    let start, end;
+    if (m[1] === '') { start = Math.max(0, size - +m[2]); end = size - 1; }
+    else { start = +m[1]; end = m[2] === '' ? size - 1 : Math.min(+m[2], size - 1); }
+    if (start > end || start >= size) return new Response(null, { status: 416, headers: { ...base, 'Content-Range': `bytes */${size}` } });
+    return new Response(head ? null : value.slice(start, end + 1), {
+      status: 206,
+      headers: { ...base, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1) }
+    });
+  }
+  return new Response(head ? null : value, { headers: { ...base, 'Content-Length': String(size) } });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -43,7 +102,7 @@ export default {
 
     // Khách mở link
     if (req.method === 'GET' && path.startsWith('/s/')) {
-      const id = path.slice(3).replace(/[^a-z0-9]/g, '');
+      const id = cleanId(path.slice(3));
       const body = id && await env.SHARES.get(id, { type: 'stream' });
       if (!body) return page('Link không còn hiệu lực', 'Trang nghe thử này đã hết hạn hoặc đã bị xoá. Vui lòng liên hệ người gửi.', 404);
       return new Response(body, {
@@ -56,39 +115,69 @@ export default {
       });
     }
 
-    // App kiểm tra kết nối / xem danh sách link
+    // Khách nghe một bài (hỗ trợ tua: Range)
+    if ((req.method === 'GET' || req.method === 'HEAD') && path.startsWith('/a/')) {
+      const [id, n] = path.slice(3).split('/').map(cleanId);
+      if (!id || !n) return new Response('Không tìm thấy', { status: 404, headers: CORS });
+      return serveAudio(req, env, id, n);
+    }
+
+    // App hỏi phiên bản máy chủ
+    if (path === '/api/info' && req.method === 'GET') {
+      if (!authed(req, env)) return json({ error: 'Sai mã bí mật' }, 401);
+      return json({ ok: true, v: VERSION, maxBytes: MAX_BYTES });
+    }
+
+    // App kiểm tra kết nối / xem danh sách link (bỏ qua các mục nhạc)
     if (path === '/api/list' && req.method === 'GET') {
       if (!authed(req, env)) return json({ error: 'Sai mã bí mật' }, 401);
       const out = [];
       let cursor;
       do {
         const r = await env.SHARES.list({ cursor });
-        for (const k of r.keys) out.push({ id: k.name, url: `${url.origin}/s/${k.name}`, expiration: k.expiration || null, ...(k.metadata || {}) });
+        for (const k of r.keys) if (!k.name.startsWith('a:')) out.push({ id: k.name, url: `${url.origin}/s/${k.name}`, expiration: k.expiration || null, ...(k.metadata || {}) });
         cursor = r.list_complete ? null : r.cursor;
       } while (cursor);
       out.sort((a, b) => (b.created || 0) - (a.created || 0));
-      return json({ ok: true, shares: out });
+      return json({ ok: true, v: VERSION, shares: out });
     }
 
-    // App tải trang nghe thử lên
+    // App xin mã cho link mới (chưa lưu gì)
+    if (path === '/api/new' && req.method === 'POST') {
+      if (!authed(req, env)) return json({ error: 'Sai mã bí mật' }, 401);
+      return json({ ok: true, id: newId() });
+    }
+
+    // App tải một bài nhạc của link lên
+    if (path.startsWith('/api/audio/') && req.method === 'PUT') {
+      if (!authed(req, env)) return json({ error: 'Sai mã bí mật' }, 401);
+      const [id, n] = path.slice(11).split('/').map(cleanId);
+      if (!id || !n) return json({ error: 'Thiếu mã' }, 400);
+      const len = lenOf(req);
+      if (!len) return json({ error: 'Thiếu nội dung' }, 400);
+      if (len > MAX_BYTES) return json({ error: 'Bài nhạc quá lớn (tối đa 24 MB một bài). Hãy cắt ngắn hoặc bật nén nhạc.' }, 413);
+      const type = (req.headers.get('Content-Type') || 'audio/mpeg').slice(0, 60);
+      await env.SHARES.put(`a:${id}:${n}`, req.body, { expirationTtl: daysOf(url) * 86400, metadata: { type } });
+      return json({ ok: true, url: `${url.origin}/a/${id}/${n}` });
+    }
+
+    // App tải trang nghe thử lên: PUT /api/share/<mã> (bản mới) hoặc POST /api/share (bản cũ)
+    if (path.startsWith('/api/share/') && req.method === 'PUT') {
+      if (!authed(req, env)) return json({ error: 'Sai mã bí mật' }, 401);
+      const id = cleanId(path.slice(11));
+      if (!id) return json({ error: 'Thiếu mã' }, 400);
+      return putPage(req, env, url, id);
+    }
     if (path === '/api/share' && req.method === 'POST') {
       if (!authed(req, env)) return json({ error: 'Sai mã bí mật' }, 401);
-      const len = +(req.headers.get('Content-Length') || 0);
-      if (!len) return json({ error: 'Thiếu nội dung' }, 400);
-      if (len > MAX_BYTES) return json({ error: 'File quá lớn (tối đa 24 MB). Hãy cắt nhạc ngắn hơn hoặc bật nén nhạc.' }, 413);
-      const days = Math.min(365, Math.max(1, +(url.searchParams.get('days') || 60)));
-      let title = '';
-      try { title = decodeURIComponent(req.headers.get('X-Title') || '').slice(0, 160); } catch (e) {}
-      const id = newId();
-      await env.SHARES.put(id, req.body, { expirationTtl: days * 86400, metadata: { title, created: Date.now(), bytes: len, days } });
-      return json({ ok: true, id, url: `${url.origin}/s/${id}`, days });
+      return putPage(req, env, url, newId());
     }
 
-    // App xoá một link
+    // App xoá một link (kèm toàn bộ nhạc của link đó)
     if (path.startsWith('/api/share/') && req.method === 'DELETE') {
       if (!authed(req, env)) return json({ error: 'Sai mã bí mật' }, 401);
-      const id = path.slice(11).replace(/[^a-z0-9]/g, '');
-      if (id) await env.SHARES.delete(id);
+      const id = cleanId(path.slice(11));
+      if (id) await deleteShare(env, id);
       return json({ ok: true });
     }
 
