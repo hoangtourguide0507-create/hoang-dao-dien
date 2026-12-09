@@ -255,6 +255,24 @@ td.m.drop{outline:2px dashed var(--red);outline-offset:-5px}
 .nn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nt{font-size:13px;opacity:.75;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pb{height:3px;background:rgba(127,127,127,.4);border-radius:2px;margin-top:6px;overflow:hidden}
+.now .info{min-width:0}
+.now.paused .lamp{animation:none;opacity:.35;box-shadow:none}
+.seek{position:relative;padding:9px 0 7px;margin-top:-3px;cursor:pointer;touch-action:none;outline:none}
+.seek .pb{height:4px;margin:0;transition:height .12s}
+.seek:hover .pb,.seek.drag .pb,.seek:focus-visible .pb{height:6px}
+.knob{position:absolute;top:50%;left:0;width:16px;height:16px;margin-top:-1px;border-radius:50%;background:var(--red);border:2px solid var(--bg);transform:translate(-50%,-50%);opacity:0;transition:opacity .12s;pointer-events:none}
+.seek:hover .knob,.seek.drag .knob,.seek:focus-visible .knob{opacity:1}
+@media(hover:none){.knob{opacity:1}.seek .pb{height:6px}}
+.seek:focus-visible{box-shadow:0 0 0 2px var(--red);border-radius:6px}
+.seek.nod{cursor:default}.seek.nod .knob{display:none}
+.tip{position:absolute;bottom:100%;transform:translateX(-50%);background:var(--bg);color:var(--ink);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;padding:2px 7px;border-radius:6px;pointer-events:none;white-space:nowrap}
+.nctl{display:flex;gap:6px;flex:none}
+.nb{position:relative;width:46px;height:46px;border-radius:12px;border:1px solid rgba(127,127,127,.45);background:none;color:inherit;cursor:pointer;display:grid;place-items:center;padding:0}
+.nb:hover{border-color:currentColor}
+.nb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nb span{position:absolute;font-size:9px;font-weight:700;top:50%;left:50%;transform:translate(-50%,-42%)}
+#nowPause svg{width:20px;height:20px;fill:currentColor;stroke:none}
+@media(max-width:600px){.now{flex-wrap:wrap;gap:8px 10px;padding-block:10px}.now .info{flex:1 1 calc(100% - 30px)}.nctl{flex:1}.nctl .nb{flex:1}.now .btn.stop{flex:1}}
 .pb i{display:block;height:100%;width:0;background:var(--red)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:calc(100vw - 32px);opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
@@ -262,7 +280,13 @@ td.m.drop{outline:2px dashed var(--red);outline-offset:-5px}
 </style>
 <div class="now" id="now" hidden>
   <span class="lamp"></span>
-  <div class="info"><div class="nn" id="nowName"></div><div class="nt" id="nowTime"></div><div class="pb"><i id="nowBar"></i></div></div>
+  <div class="info"><div class="nn" id="nowName"></div><div class="nt" id="nowTime"></div>
+    <div class="seek" id="nowSeek" role="slider" tabindex="0" aria-label="Tua bài đang phát" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><div class="pb"><i id="nowBar"></i></div><b class="knob" id="nowKnob"></b><span class="tip" id="seekTip" hidden></span></div></div>
+  <div class="nctl">
+    <button class="nb" id="nowBack" aria-label="Lùi 10 giây" title="Lùi 10 giây (phím ←: 5 giây)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg><span>10</span></button>
+    <button class="nb" id="nowPause" aria-label="Tạm dừng" title="Tạm dừng / phát tiếp (phím P)"></button>
+    <button class="nb" id="nowFwd" aria-label="Tới 10 giây" title="Tới 10 giây (phím →: 5 giây)"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/></svg><span>10</span></button>
+  </div>
   <button class="btn stop" id="nowStop">Dừng</button>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -887,8 +911,29 @@ function paint(){
   const names=[playing&&playing.t.name,...[...layers.values()].map(l=>l.t.name)].filter(Boolean);
   $('#now').hidden=!names.length;
   $('#nowName').textContent=names.join(' + ');
+  const P=mainP(),pz=!!(P&&P.paused);
+  $('#now').classList.toggle('paused',pz);
+  const pb=$('#nowPause');pb.innerHTML=pz?PLAY_IC:PAUSE_IC;pb.setAttribute('aria-label',pz?'Phát tiếp':'Tạm dừng');pb.setAttribute('aria-pressed',pz);
 }
 function ended(){playing=null;tok++;lockOff();paint()}
+/* ---------- tua / tạm dừng bài đang phát ---------- */
+let nowP=null,skDrag=null;
+const PAUSE_IC='<svg viewBox="0 0 20 20"><rect x="5" y="4" width="3.6" height="12" rx="1"/><rect x="11.4" y="4" width="3.6" height="12" rx="1"/></svg>',PLAY_IC='<svg viewBox="0 0 20 20"><path d="M6 4.2v11.6a.8.8 0 0 0 1.2.7l9.2-5.8a.8.8 0 0 0 0-1.4L7.2 3.5A.8.8 0 0 0 6 4.2z"/></svg>';
+const mainP=()=>playing||layers.values().next().value||null;
+function seekSeg(P,x){
+  const r=P&&progress(P);if(!r||!r.d)return;
+  const t=P.t;x=Math.max(0,Math.min(r.d-.05,x));const pos=(t.in||0)+x;
+  if(P.kind==='yt'){try{P.p.seekTo(pos,true)}catch{}return}
+  const a=P.a;if(!a)return;try{a.currentTime=pos}catch{}
+  if(P.ef&&!(t.endFade&&x>=r.d-t.endFade)){P.ef=false;clearInterval(P.fi);if(canVol)a.volume=volOf(t)}
+}
+function seekBy(sec){const P=mainP();const r=P&&progress(P);if(!r||!r.d)return;seekSeg(P,r.c+sec)}
+function togglePause(){
+  const P=mainP();if(!P)return;
+  if(P.kind==='yt'){try{P.paused?P.p.playVideo():P.p.pauseVideo()}catch{}}
+  else{const a=P.a;if(!a)return;if(P.paused){if(canVol&&!P.ef){const v=volOf(P.t);a.volume=0;a.play().catch(()=>{});rampIn(P,a,v,.25)}else a.play().catch(()=>{})}else{clearInterval(P.fi);if(canVol&&!P.ef)a.volume=volOf(P.t);a.pause()}}
+  P.paused=!P.paused;paint();
+}
 function fadeOut(p,d){
   clearInterval(p.fi);clearInterval(p.w);
   if(p.kind==='yt'){
@@ -964,8 +1009,15 @@ function progress(P){
 function tick(){
   const m=playing?progress(playing):null;
   let first=null;for(const L of layers.values()){const r=progress(L);if(!first)first=r}
-  const s=m||first;
-  if(s){$('#nowTime').textContent=s.d?`${fmt(s.c)} / ${fmt(s.d)} · còn ${fmt(s.d-s.c)}`:fmt(s.c);$('#nowBar').style.width=(s.p*100)+'%'}
+  const s=m||first;nowP=mainP();
+  if(skDrag&&skDrag.P!==nowP){skDrag=null;$('#nowSeek').classList.remove('drag');$('#seekTip').hidden=true}
+  if(s){
+    const p=skDrag&&s.d?skDrag.f:s.p,c=skDrag&&s.d?skDrag.f*s.d:s.c;
+    $('#nowTime').textContent=(nowP&&nowP.paused?'Tạm dừng · ':'')+(s.d?`${fmt(c)} / ${fmt(s.d)} · còn ${fmt(s.d-c)}`:fmt(c));
+    $('#nowBar').style.width=(p*100)+'%';$('#nowKnob').style.left=(p*100)+'%';
+    const sk=$('#nowSeek');sk.classList.toggle('nod',!s.d);sk.setAttribute('aria-valuemax',Math.round(s.d));sk.setAttribute('aria-valuenow',Math.round(c));sk.setAttribute('aria-valuetext',fmt(c)+' trên '+fmt(s.d));
+    if(skDrag){const tp=$('#seekTip');tp.hidden=false;tp.textContent=fmt(c);tp.style.left=(p*100)+'%'}
+  }
   lpTick();
   requestAnimationFrame(tick);
 }
@@ -1799,6 +1851,37 @@ $('#scriptTog').onchange=e=>{document.body.classList.toggle('noscript',!e.target
 $('#liveTog').onchange=e=>{live=e.target.checked;LS.set('live',live);render()};
 $('#fadeSel').onchange=e=>{fadeSec=+e.target.value;LS.set('fade',fadeSec)};
 $('#stopAll').onclick=stopAll;$('#nowStop').onclick=stopAll;
+$('#nowPause').onclick=togglePause;$('#nowBack').onclick=()=>seekBy(-10);$('#nowFwd').onclick=()=>seekBy(10);
+{
+  const sk=$('#nowSeek'),tip=$('#seekTip');
+  const fracAt=e=>{const r=sk.querySelector('.pb').getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))};
+  const durOf=P=>{const r=P&&progress(P);return r?r.d:0};
+  sk.addEventListener('pointerdown',e=>{const P=mainP();if(!P||!durOf(P)||e.button>0)return;e.preventDefault();try{sk.setPointerCapture(e.pointerId)}catch{}skDrag={P,f:fracAt(e)};sk.classList.add('drag');sk.focus({preventScroll:true})});
+  sk.addEventListener('pointermove',e=>{
+    if(skDrag){skDrag.f=fracAt(e);return}
+    if(e.pointerType!=='mouse')return;const d=durOf(mainP());if(!d){tip.hidden=true;return}
+    const f=fracAt(e);tip.hidden=false;tip.textContent=fmt(f*d);tip.style.left=(f*100)+'%';
+  });
+  sk.addEventListener('pointerleave',()=>{if(!skDrag)tip.hidden=true});
+  const end=commit=>{if(!skDrag)return;const {P,f}=skDrag;skDrag=null;sk.classList.remove('drag');tip.hidden=true;if(commit){const d=durOf(P);if(d)seekSeg(P,f*d)}};
+  sk.addEventListener('pointerup',()=>end(true));
+  sk.addEventListener('pointercancel',()=>end(false));
+  sk.addEventListener('lostpointercapture',()=>end(true));
+  sk.addEventListener('keydown',e=>{
+    const P=mainP(),r=P&&progress(P);if(!r||!r.d)return;
+    const k=e.key;let x=null;
+    if(k==='ArrowLeft'||k==='ArrowDown')x=r.c-(e.shiftKey?15:5);else if(k==='ArrowRight'||k==='ArrowUp')x=r.c+(e.shiftKey?15:5);
+    else if(k==='Home')x=0;else if(k==='End')x=r.d-3;else if(k==='PageDown')x=r.c-30;else if(k==='PageUp')x=r.c+30;
+    if(x==null)return;e.preventDefault();e.stopPropagation();seekSeg(P,x);
+  });
+}
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]'))return;
+  const ae=document.activeElement;if(ae&&(ae.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))return;
+  if(!mainP())return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seekBy((e.key==='ArrowLeft'?-1:1)*(e.shiftKey?15:5))}
+  else if(e.key==='p'||e.key==='P'){e.preventDefault();togglePause()}
+});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(playing||layers.size){e.preventDefault();stopAll()}if(document.activeElement&&document.activeElement.isContentEditable)document.activeElement.blur()}});
 window.addEventListener('beforeunload',e=>{if(playing||layers.size){e.preventDefault();e.returnValue=''}});
 
