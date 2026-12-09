@@ -17,6 +17,7 @@ Một trang HTML duy nhất (`index.html`), không cần cài đặt hay build.
 - Giao diện Sáng / Tối / Tự động (theo máy), mặc định Sáng
 - Danh sách show (nút trên cùng hoặc phím L): ngày diễn, đếm ngược, Sắp diễn / Đã diễn, tìm không cần dấu, số dòng đã có nhạc, nhân bản làm mẫu, xoá
 - Nhiều show, tự lưu, chế độ "Khoá sửa" khi chạy show
+- Sao lưu / Khôi phục (trong Danh sách show): một file `.socue` chứa toàn bộ show, kho nhạc, album và cài đặt, để chuyển sang máy khác hoặc địa chỉ web khác. Khôi phục chỉ thêm phần còn thiếu, không ghi đè
 
 ## Đưa lên web
 Settings → Pages → Source: *Deploy from a branch* → Branch: `main` / `(root)` → Save.

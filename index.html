@@ -410,7 +410,7 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
     <div class="tabs" id="shTabs" role="tablist"><button data-f="up" role="tab">Sắp diễn</button><button data-f="past" role="tab">Đã diễn</button><button data-f="all" role="tab">Tất cả</button></div>
   </div>
   <div class="shlist" id="shList"></div>
-  <div class="drow"><button type="button" class="btn edit-only" id="shImp">Nhập Excel</button><button type="button" class="btn pri edit-only" id="shNew">+ Show mới</button></div>
+  <div class="drow"><button type="button" class="lnk sdel" id="bkBtn" title="Tải một file chứa toàn bộ show, kho nhạc và cài đặt để chuyển sang máy hoặc địa chỉ khác">Sao lưu</button><button type="button" class="lnk edit-only" id="rsBtn" title="Mở file sao lưu .socue để thêm show và nhạc vào máy này">Khôi phục</button><button type="button" class="btn edit-only" id="shImp">Nhập Excel</button><button type="button" class="btn pri edit-only" id="shNew">+ Show mới</button></div>
 </dialog>
 
 <dialog id="impDlg">
@@ -432,6 +432,7 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
 </dialog>
 
 <input type="file" id="dirIn" webkitdirectory multiple hidden>
+<input type="file" id="bkIn" hidden>
 <input type="file" id="bulkIn" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" multiple hidden>
 <dialog id="bulkDlg">
   <h2>Nhập nhạc hàng loạt</h2>
@@ -1715,6 +1716,63 @@ $('#expXls').onclick=async()=>{
 rowsEl.addEventListener('dragover',e=>{const td=e.target.closest('td.m');if(!td||live)return;e.preventDefault();document.querySelectorAll('td.m.drop').forEach(x=>x!==td&&x.classList.remove('drop'));td.classList.add('drop')});
 rowsEl.addEventListener('dragleave',e=>{const td=e.target.closest('td.m');if(td&&!td.contains(e.relatedTarget))td.classList.remove('drop')});
 rowsEl.addEventListener('drop',e=>{const td=e.target.closest('td.m');if(!td||live)return;e.preventDefault();td.classList.remove('drop');addFiles({row:td.closest('tr').dataset.id},e.dataTransfer.files)});
+
+/* ---------- sao lưu / khôi phục: chuyển máy hoặc đổi địa chỉ web ---------- */
+const BK_MAGIC='SOCUE-BACKUP-1\n';
+async function makeBackup(){
+  flushSave();clearTimeout(libT);
+  toast('Đang gom dữ liệu để sao lưu…');
+  const keys=new Set();
+  for(const s of shows)for(const r of s.rows)for(const t of r.tracks)if(t.key)keys.add(t.key);
+  for(const k in lib.tracks)for(const t of lib.tracks[k])if(t.key)keys.add(t.key);
+  const parts=[],audio=[];
+  for(const k of keys){const b=await DB.getA(k).catch(()=>null);if(!b)continue;audio.push({key:k,type:b.type||'',size:b.size});parts.push(b)}
+  const settings={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('socue.'))settings[k]=localStorage.getItem(k)}}catch{}
+  const man=new TextEncoder().encode(JSON.stringify({v:1,created:Date.now(),from:location.host,shows,lib,settings,audio}));
+  const blob=new Blob([BK_MAGIC+String(man.length).padStart(12,'0')+'\n',man,...parts],{type:'application/octet-stream'});
+  const fn='So Cue sao luu '+todayISO()+'.socue';
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),120000);
+  toast(`Đã tạo file sao lưu ${fn} (${gb(blob.size)}): ${shows.length} show, ${audio.length} file nhạc`);
+}
+async function readBackup(file){
+  const h=BK_MAGIC.length,head=await file.slice(0,h+13).text();
+  if(!head.startsWith(BK_MAGIC))throw new Error('bad');
+  const n=+head.slice(h,h+12);if(!n)throw new Error('bad');
+  return{man:JSON.parse(await file.slice(h+13,h+13+n).text()),off:h+13+n};
+}
+async function restoreBackup(file){
+  let bk;try{bk=await readBackup(file)}catch{toast('File này không phải bản sao lưu của Sổ Cue');return}
+  const man=bk.man,list=man.shows||[],aud=man.audio||[];
+  const size=aud.reduce((a,x)=>a+x.size,0);
+  if(!await ask(`Khôi phục ${list.length} show và ${aud.length} file nhạc (${gb(size)})?`,'Show, bài nhạc và cài đặt đã có trên máy này được giữ nguyên; chỉ thêm những gì còn thiếu.','Khôi phục'))return;
+  stopAll();
+  const have=new Set(await DB.keysA().catch(()=>[]));
+  let off=bk.off,i=0,full=false,copied=0;
+  for(const x of aud){
+    const s0=off;off+=x.size;i++;if(have.has(x.key))continue;
+    if(i===1||i%5===0)toast(`Đang chép nhạc ${i}/${aud.length}…`);
+    try{await DB.putA(x.key,new Blob([file.slice(s0,s0+x.size)],{type:x.type}));copied++}catch(err){if(err&&err.name==='QuotaExceededError'){full=true;break}}
+  }
+  const blank=s=>!s.rows.length&&s.title==='Show mới';
+  let added=0;
+  for(const s of list){if(shows.some(x=>x.id===s.id))continue;shows.push(s);added++;await DB.put(s).catch(()=>{})}
+  if(added)for(const s of shows.filter(blank)){shows=shows.filter(x=>x!==s);DB.del(s.id).catch(()=>{})}
+  const L=man.lib||{};
+  for(const c of L.cats||[])if(!lib.cats.some(x=>x.id===c.id))lib.cats.push(c);
+  for(const a of L.albs||[])if(!lib.albs.some(x=>x.id===a.id))lib.albs.push(a);
+  for(const k in L.tracks||{}){const dst=catTracks(k);for(const t of L.tracks[k])if(!dst.some(x=>x.id===t.id))dst.push(t)}
+  for(const k in L.alb||{}){const it=albItems(k);for(const id of L.alb[k])it.includes(id)||it.push(id)}
+  await DB.putLib(lib).catch(()=>{});
+  try{for(const k in man.settings||{})if(k!=='socue.cur'&&localStorage.getItem(k)==null)localStorage.setItem(k,man.settings[k])}catch{}
+  shows.sort((a,b)=>(a.created||0)-(b.created||0));
+  if(!shows.includes(cur))cur=shows[shows.length-1]||newShow('Show mới',[]);
+  if(!shows.includes(cur)){shows.push(cur);save()}
+  LS.set('cur',cur.id);render();if($('#showsDlg').open)renderShowList();
+  toast(full?'Bộ nhớ trình duyệt đầy: đã khôi phục một phần, một số bài sẽ báo thiếu file':(added||copied?`Đã thêm ${added} show và ${copied} file nhạc từ bản sao lưu`:'Máy này đã có đủ mọi thứ trong bản sao lưu'));
+}
+$('#bkBtn').onclick=()=>makeBackup().catch(()=>toast('Không tạo được file sao lưu'));
+$('#rsBtn').onclick=()=>{$('#bkIn').value='';$('#bkIn').click()};
+$('#bkIn').onchange=e=>{const f=e.target.files[0];if(f)restoreBackup(f).catch(()=>toast('Khôi phục bị lỗi giữa chừng, hãy thử lại'))};
 
 /* ---------- events: library drawer ---------- */
 function setLib(open){
