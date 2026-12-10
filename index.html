@@ -44,6 +44,14 @@ button,input,select{font:inherit;color:inherit}
 .sw input{width:20px;height:20px;accent-color:var(--red);margin:0}
 .sw select{min-height:36px;max-width:none;padding:0 6px;font-size:15px}
 #themeBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.gdc{min-height:40px;font-size:14px;padding:0 12px;color:var(--mute)}
+.gdc svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.gdc[data-s=need],.gdc[data-s=err]{color:var(--red);border-color:var(--red)}
+.gdc[data-s=busy] svg{animation:gdpulse 1.2s ease-in-out infinite}
+@keyframes gdpulse{50%{opacity:.3}}
+.gdst{display:grid;gap:2px;background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px;margin:6px 0 10px}
+.gdst span{color:var(--mute)}
+.gdnote{margin:6px 0 0;padding-left:18px}.gdnote li{margin:2px 0}
 #libBtn[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
 <header class="top">
@@ -56,6 +64,7 @@ button,input,select{font:inherit;color:inherit}
   <button class="btn edit-only" id="shareBtn">Chia sẻ</button>
   <button class="btn" id="libBtn" aria-expanded="false" aria-controls="lib">Kho nhạc</button>
   <button class="btn" id="themeBtn" title="Đổi giao diện sáng / tối"></button>
+  <button class="btn gdc" id="gdChip" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 15.5h8.3a3.4 3.4 0 0 0 .4-6.8 5 5 0 0 0-9.6 1A2.9 2.9 0 0 0 6 15.5z"/></svg><span id="gdChipT"></span></button>
   <span class="sp"></span>
   <label class="sw"><input type="checkbox" id="scriptTog" checked> Script MC</label>
   <label class="sw"><input type="checkbox" id="liveTog"> Khoá sửa</label>
@@ -417,7 +426,7 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
     <div class="tabs" id="shTabs" role="tablist"><button data-f="up" role="tab">Sắp diễn</button><button data-f="past" role="tab">Đã diễn</button><button data-f="all" role="tab">Tất cả</button></div>
   </div>
   <div class="shlist" id="shList"></div>
-  <div class="drow"><button type="button" class="lnk sdel" id="bkBtn" title="Tải một file chứa toàn bộ show, kho nhạc và cài đặt để chuyển sang máy hoặc địa chỉ khác">Sao lưu</button><button type="button" class="lnk edit-only" id="rsBtn" title="Mở file sao lưu .socue để thêm show và nhạc vào máy này">Khôi phục</button><button type="button" class="btn edit-only" id="shImp">Nhập Excel</button><button type="button" class="btn pri edit-only" id="shNew">+ Show mới</button></div>
+  <div class="drow"><button type="button" class="lnk sdel" id="bkBtn" title="Tải một file chứa toàn bộ show, kho nhạc và cài đặt để chuyển sang máy hoặc địa chỉ khác">Sao lưu</button><button type="button" class="lnk" id="gdBtn" title="Tự lưu mọi show và nhạc lên Google Drive của bạn">Google Drive</button><button type="button" class="lnk edit-only" id="rsBtn" title="Mở file sao lưu .socue để thêm show và nhạc vào máy này">Khôi phục</button><button type="button" class="btn edit-only" id="shImp">Nhập Excel</button><button type="button" class="btn pri edit-only" id="shNew">+ Show mới</button></div>
 </dialog>
 
 <dialog id="impDlg">
@@ -500,6 +509,24 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
   <p class="hint" id="lkMsg"></p>
   <div id="lkListWrap" hidden><h3 style="font-size:15px;margin:14px 0 6px">Các link đã tạo</h3><div class="plist" id="lkList"></div></div>
   <div class="drow"><button type="button" class="btn" data-close>Đóng</button></div>
+</dialog>
+
+<dialog id="gdDlg">
+  <h2>Tự lưu lên Google Drive</h2>
+  <p class="sub">Mọi show, kho nhạc và cài đặt tự lưu vào thư mục <b>Sổ Cue</b> trong Google Drive của bạn vài giây sau mỗi lần sửa. Mở app trên máy khác, kết nối cùng tài khoản Google là có đủ kịch bản và nhạc.</p>
+  <div id="gdSetup">
+    <label>Client ID của Google<input class="fld" id="gdCid" autocomplete="off" spellcheck="false" placeholder="….apps.googleusercontent.com"></label>
+    <p class="hint">Tạo một lần, miễn phí, khoảng 5 phút. Xem hướng dẫn từng bước <a href="https://github.com/hoangtourguide0507-create/hoang-dao-dien#t%E1%BB%B1-l%C6%B0u-l%C3%AAn-google-drive" target="_blank" rel="noopener">tại đây</a>.</p>
+  </div>
+  <div class="gdst" id="gdSt" hidden></div>
+  <p class="hint" id="gdMsg" role="status"></p>
+  <ul class="hint gdnote">
+    <li>Kịch bản lưu thành một file; Drive tự giữ lịch sử sửa, app giữ thêm 30 bản cuối ngày trong thư mục <b>Lịch sử</b>.</li>
+    <li>Mỗi bài nhạc chỉ tải lên một lần. Khi bật <b>Khoá sửa</b>, app chỉ lưu kịch bản, tạm ngừng tải nhạc để không chiếm mạng lúc chạy show.</li>
+    <li>Google yêu cầu xác nhận lại khoảng mỗi giờ: app tự xin ở lần bấm nút tiếp theo (cửa sổ Google hiện lên rồi tự đóng), hoặc bấm nút Drive trên thanh trên cùng.</li>
+    <li>Mất mạng vẫn làm việc bình thường, có mạng lại thì tự lưu.</li>
+  </ul>
+  <div class="drow"><button type="button" class="lnk sdel" id="gdOff" hidden>Ngắt kết nối</button><button type="button" class="btn" data-close>Đóng</button><button type="button" class="btn" id="gdPull" hidden>Lấy dữ liệu từ Drive</button><button type="button" class="btn pri" id="gdGo">Kết nối Google Drive</button></div>
 </dialog>
 
 <dialog id="albDlg">
@@ -1825,6 +1852,290 @@ $('#bkBtn').onclick=()=>makeBackup().catch(()=>toast('Không tạo được file
 $('#rsBtn').onclick=()=>{$('#bkIn').value='';$('#bkIn').click()};
 $('#bkIn').onchange=e=>{const f=e.target.files[0];if(f)restoreBackup(f).catch(()=>toast('Khôi phục bị lỗi giữa chừng, hãy thử lại'))};
 
+/* ---------- tự lưu lên Google Drive ---------- */
+/* Kịch bản + kho + cài đặt: một file JSON trong thư mục "Sổ Cue" (Drive tự giữ lịch sử sửa, app giữ thêm 30 bản theo ngày trong "Lịch sử").
+   Nhạc: mỗi file lưu một lần vào "Sổ Cue/Nhạc", tên file = mã bài. Nhiều máy: kéo về, gộp (bản sửa sau thắng), rồi mới đẩy lên. */
+const GD_API='https://www.googleapis.com/drive/v3',GD_UP='https://www.googleapis.com/upload/drive/v3',GD_SCOPE='https://www.googleapis.com/auth/drive.file';
+const GD_DATA='so-cue-du-lieu.json',GD_KEEP=30;
+const GD={tok:null,exp:0,tc:null,tcId:'',cb:null,ids:null,amap:null,busy:false,again:false,dirty:false,t:null,first:0,state:'',msg:'',prog:'',authAt:0,authing:false};
+const gdCid=()=>LS.get('gdClient','');
+const gdOn=()=>!!(LS.get('gdOn',false)&&gdCid());
+const gdTokOk=(m=0)=>!!GD.tok&&Date.now()<GD.exp-m*1000;
+try{const s=JSON.parse(sessionStorage.getItem('socue.gdTok')||'null');if(s&&s.exp>Date.now()){GD.tok=s.t;GD.exp=s.exp}}catch{}
+const GD_ERR={popup_closed:'Bạn đã đóng cửa sổ đăng nhập Google',popup_failed_to_open:'Trình duyệt chặn cửa sổ đăng nhập Google. Hãy cho phép cửa sổ bật lên rồi thử lại',access_denied:'Bạn chưa cho phép Sổ Cue dùng Google Drive',invalid_client:'Client ID không đúng, hãy kiểm tra lại',idpiframe_initialization_failed:'Địa chỉ web này chưa được khai báo trong Client ID'};
+let gisP;
+function gdLoad(){return gisP||=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=()=>{gisP=null;s.remove();rej(new Error('Không tải được phần đăng nhập Google, kiểm tra mạng'))};document.head.appendChild(s)})}
+/* phải gọi ngay trong lúc bấm (trình duyệt mới cho mở cửa sổ đăng nhập) */
+async function gdAuth(prompt=''){
+  if(!window.google?.accounts?.oauth2)await gdLoad();
+  return new Promise((res,rej)=>{
+    if(!GD.tc||GD.tcId!==gdCid()){
+      GD.tcId=gdCid();
+      GD.tc=google.accounts.oauth2.initTokenClient({client_id:GD.tcId,scope:GD_SCOPE,callback:r=>GD.cb&&GD.cb(r),error_callback:e=>GD.cb&&GD.cb({error:(e&&e.type)||'error'})});
+    }
+    GD.authing=true;GD.authAt=Date.now();
+    const guard=setTimeout(()=>{if(GD.cb===done)done({error:'popup_closed'})},120000);
+    function done(r){
+      clearTimeout(guard);GD.cb=null;GD.authing=false;
+      if(r.error||!r.access_token){rej(new Error(GD_ERR[r.error]||('Google từ chối: '+(r.error_description||r.error))));return}
+      if(!google.accounts.oauth2.hasGrantedAllScopes(r,GD_SCOPE)){rej(new Error('Hãy tích ô cho phép Sổ Cue lưu file vào Google Drive khi đăng nhập'));return}
+      GD.tok=r.access_token;GD.exp=Date.now()+(+r.expires_in||3600)*1000;
+      try{sessionStorage.setItem('socue.gdTok',JSON.stringify({t:GD.tok,exp:GD.exp}))}catch{}
+      res();
+    }
+    GD.cb=done;
+    const o={prompt},h=LS.get('gdEmail','');if(h){o.login_hint=h;o.hint=h}
+    GD.tc.requestAccessToken(o);
+  });
+}
+const gdE=(m,x)=>Object.assign(new Error(m),x);
+async function gd(url,opt={},raw){
+  if(!gdTokOk())throw gdE('Cần đăng nhập Google lại',{auth:true});
+  let r;try{r=await fetch(url.startsWith('http')?url:GD_API+url,{...opt,headers:{Authorization:'Bearer '+GD.tok,...(opt.headers||{})}})}catch{throw gdE('Mất mạng',{net:true})}
+  if(r.status===401){GD.tok=null;try{sessionStorage.removeItem('socue.gdTok')}catch{}throw gdE('Cần đăng nhập Google lại',{auth:true})}
+  if(!r.ok){
+    let j={};try{j=await r.json()}catch{}
+    const e=j.error||{},why=(e.errors&&e.errors[0]&&e.errors[0].reason)||'';
+    throw gdE(why==='storageQuotaExceeded'?'Google Drive đã đầy':why==='accessNotConfigured'?'Chưa bật Google Drive API trong dự án Google Cloud':r.status===404?'Không thấy file trên Drive':(e.message||('Lỗi Drive '+r.status)),{status:r.status,why});
+  }
+  return raw?r:r.json();
+}
+const gdQ=s=>String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+async function gdList(q,fields='id,name'){
+  const out=[];let pt='';
+  do{const j=await gd('/files?spaces=drive&pageSize=1000&q='+encodeURIComponent(q+' and trashed=false')+'&fields='+encodeURIComponent('nextPageToken,files('+fields+')')+(pt?'&pageToken='+encodeURIComponent(pt):''));out.push(...(j.files||[]));pt=j.nextPageToken}while(pt);
+  return out;
+}
+async function gdDir(name,parent){
+  const f=await gdList(`name='${gdQ(name)}' and mimeType='application/vnd.google-apps.folder'`+(parent?` and '${parent}' in parents`:''),'id,createdTime');
+  if(f.length)return f.sort((a,b)=>a.createdTime<b.createdTime?-1:1)[0].id;
+  return(await gd('/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',...(parent?{parents:[parent]}:{})})})).id;
+}
+async function gdIds(){
+  if(GD.ids)return GD.ids;
+  const root=await gdDir('Sổ Cue');
+  const aud=await gdDir('Nhạc',root),hist=await gdDir('Lịch sử',root);
+  const d=await gdList(`name='${GD_DATA}' and '${root}' in parents`,'id,createdTime');
+  d.sort((a,b)=>a.createdTime<b.createdTime?-1:1);
+  return GD.ids={root,aud,hist,data:d[0]?d[0].id:null};
+}
+/* show đã xoá: ghi lại để máy khác cũng xoá, không bị Drive trả về */
+function gdTombs(){const t=LS.get('gdDel',{}),lim=Date.now()-180*864e5;for(const k in t)if(t[k]<lim)delete t[k];return t}
+const DBraw={put:DB.put,del:DB.del,putLib:DB.putLib,putA:DB.putA};
+DB.put=o=>{gdMark();return DBraw.put(o)};
+DB.del=id=>{const t=gdTombs();t[id]=Date.now();LS.set('gdDel',t);gdMark();return DBraw.del(id)};
+DB.putLib=o=>{gdMark();return DBraw.putLib(o)};
+DB.putA=(k,b)=>{gdMark();return DBraw.putA(k,b)};
+const GD_SKIP=/^socue\.(cur|live|lib|libTab|openCats|gd[A-Za-z]*)$/;
+function gdPayload(){
+  const settings={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('socue.')&&!GD_SKIP.test(k))settings[k]=localStorage.getItem(k)}}catch{}
+  return{app:'socue',v:1,saved:Date.now(),from:location.host,shows,lib,deleted:gdTombs(),settings};
+}
+async function gdMerge(R){
+  if(!R||R.app!=='socue'||!Array.isArray(R.shows))throw gdE('File trên Drive không đúng định dạng Sổ Cue',{});
+  flushSave();
+  const del=gdTombs();for(const k in R.deleted||{})if(!(del[k]>=R.deleted[k]))del[k]=R.deleted[k];LS.set('gdDel',del);
+  const dead=s=>del[s.id]&&del[s.id]>=(s.updated||s.created||0);
+  let n=0,ui=false;
+  for(const s of R.shows){
+    if(!s||!s.id||!Array.isArray(s.rows)||dead(s))continue;
+    const i=shows.findIndex(x=>x.id===s.id);
+    if(i<0){shows.push(s);n++;await DBraw.put(s).catch(()=>{})}
+    else if((s.updated||0)>(shows[i].updated||0)){if(shows[i]===cur){cur=s;ui=true}shows[i]=s;n++;await DBraw.put(s).catch(()=>{})}
+  }
+  for(const s of shows.filter(dead)){shows=shows.filter(x=>x!==s);await DBraw.del(s.id).catch(()=>{});n++;if(s===cur)ui=true}
+  if(n){const ids=new Set(R.shows.map(s=>s&&s.id));for(const s of shows.filter(s=>!s.rows.length&&s.title==='Show mới'&&!ids.has(s.id))){shows=shows.filter(x=>x!==s);await DBraw.del(s.id).catch(()=>{});if(s===cur)ui=true}}
+  const L=R.lib||{};let ln=0;
+  for(const c of L.cats||[])if(!lib.cats.some(x=>x.id===c.id)){lib.cats.push(c);ln++}
+  for(const a of L.albs||[])if(!lib.albs.some(x=>x.id===a.id)){lib.albs.push(a);ln++}
+  for(const k in L.tracks||{}){const dst=catTracks(k);for(const t of L.tracks[k])if(!dst.some(x=>x.id===t.id)){dst.push(t);ln++}}
+  for(const k in L.alb||{}){const it=albItems(k);for(const id of L.alb[k])if(!it.includes(id)){it.push(id);ln++}}
+  if(ln)await DBraw.putLib(lib).catch(()=>{});
+  try{for(const k in R.settings||{})if(k.startsWith('socue.')&&!GD_SKIP.test(k)&&localStorage.getItem(k)==null)localStorage.setItem(k,R.settings[k])}catch{}
+  shows.sort((a,b)=>(a.created||0)-(b.created||0));
+  if(!shows.includes(cur)){cur=shows[shows.length-1]||newShow('Show mới',[]);if(!shows.includes(cur)){shows.push(cur);await DBraw.put(cur).catch(()=>{})}ui=true}
+  LS.set('cur',cur.id);
+  if(n||ln){if(ui&&!playing&&!layers.size)render();else{renderShows();renderLib()}if($('#showsDlg').open)renderShowList()}
+  return n+ln;
+}
+function gdKeys(){const k=new Set();for(const s of shows)for(const r of s.rows)for(const t of r.tracks)if(t.key)k.add(t.key);for(const c in lib.tracks)for(const t of lib.tracks[c])if(t.key)k.add(t.key);return k}
+async function gdAmap(ids,fresh){
+  if(!GD.amap||fresh){const m=new Map();for(const f of await gdList(`'${ids.aud}' in parents`,'id,name'))m.set(f.name,f.id);GD.amap=m}
+  return GD.amap;
+}
+async function gdPutBlob(parent,name,b){
+  const r=await gd(GD_UP+'/files?uploadType=resumable&fields=id',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':b.type||'application/octet-stream','X-Upload-Content-Length':String(b.size)},body:JSON.stringify({name,parents:[parent]})},true);
+  const loc=r.headers.get('Location');if(!loc)throw gdE('Drive không nhận file nhạc',{});
+  let u;try{u=await fetch(loc,{method:'PUT',body:b})}catch{throw gdE('Mất mạng',{net:true})}
+  if(!u.ok)throw gdE(u.status===403?'Google Drive đã đầy hoặc từ chối file nhạc':'Lỗi lưu nhạc lên Drive '+u.status,{status:u.status});
+  return(await u.json()).id;
+}
+async function gdAudio(ids){
+  const keys=[...gdKeys()],have=new Set(await DB.keysA().catch(()=>[]));
+  let map=await gdAmap(ids);
+  const up=keys.filter(k=>have.has(k)&&!map.has(k));
+  for(let i=0;i<up.length;i++){
+    if(live||!gdOn())return;
+    gdSet('busy','Đang lưu nhạc lên Drive',`${i+1}/${up.length}`);
+    const b=await DB.getA(up[i]).catch(()=>null);if(!b)continue;
+    map.set(up[i],await gdPutBlob(ids.aud,up[i],b));
+  }
+  let down=keys.filter(k=>!have.has(k));if(!down.length)return;
+  if(down.some(k=>!map.has(k)))map=await gdAmap(ids,true);
+  down=down.filter(k=>map.has(k));
+  let got=0;
+  for(let i=0;i<down.length;i++){
+    if(live||!gdOn())break;
+    gdSet('busy','Đang tải nhạc từ Drive về máy',`${i+1}/${down.length}`);
+    const b=await(await gd(`/files/${map.get(down[i])}?alt=media`,{},true)).blob();
+    try{await DBraw.putA(down[i],b);got++}catch(e){if(e&&e.name==='QuotaExceededError'){toast('Bộ nhớ trình duyệt đầy, chưa tải hết nhạc từ Drive');break}}
+  }
+  if(got)toast(`Đã tải ${got} bài nhạc từ Drive về máy này`);
+}
+/* mỗi ngày giữ lại bản cuối của ngày trước, tối đa 30 bản */
+async function gdSnap(ids){
+  const d=todayISO();if(!ids.data||LS.get('gdSnap','')===d)return;
+  const m=await gd(`/files/${ids.data}?fields=modifiedTime`);
+  const md=new Date(m.modifiedTime),day=md.getFullYear()+'-'+pad2(md.getMonth()+1)+'-'+pad2(md.getDate());
+  if(day<d){
+    const name='so-cue-'+day+'.json',old=await gdList(`'${ids.hist}' in parents`,'id,name');
+    if(!old.some(f=>f.name===name)){await gd(`/files/${ids.data}/copy?fields=id,name`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,parents:[ids.hist]})});old.push({name})}
+    for(const f of old.sort((a,b)=>a.name<b.name?1:-1).slice(GD_KEEP))if(f.id)await gd(`/files/${f.id}`,{method:'DELETE'},true).catch(()=>{});
+  }
+  LS.set('gdSnap',d);
+}
+async function gdSync(){
+  if(!gdOn())return;
+  if(GD.busy){GD.again=true;return}
+  clearTimeout(GD.t);GD.t=null;
+  if(!navigator.onLine){gdSet('wait');return}
+  if(!gdTokOk(30)){gdSet('need');return}
+  GD.busy=true;GD.again=false;GD.first=0;
+  const dirty=GD.dirty;GD.dirty=false;
+  try{
+    gdSet('busy','Đang lưu');
+    const ids=await gdIds();
+    let mism=false;
+    if(ids.data){
+      const m=await gd(`/files/${ids.data}?fields=version`);
+      if(String(m.version)!==LS.get('gdVer','')){
+        mism=true;gdSet('busy','Đang lấy thay đổi từ Drive');
+        const n=await gdMerge(await gd(`/files/${ids.data}?alt=media`));
+        if(n&&LS.get('gdVer',''))toast('Đã cập nhật thay đổi từ máy khác qua Google Drive');
+      }
+      await gdSnap(ids);
+    }
+    if(!ids.data||dirty||mism){
+      gdSet('busy','Đang lưu');
+      const body=JSON.stringify(gdPayload());let res;
+      if(ids.data)res=await gd(`${GD_UP}/files/${ids.data}?uploadType=media&fields=id,version`,{method:'PATCH',headers:{'Content-Type':'application/json; charset=UTF-8'},body});
+      else{
+        const bd='socue'+uid(),meta=JSON.stringify({name:GD_DATA,parents:[ids.root],mimeType:'application/json'});
+        res=await gd(GD_UP+'/files?uploadType=multipart&fields=id,version',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${body}\r\n--${bd}--`});
+        ids.data=res.id;
+      }
+      LS.set('gdVer',String(res.version));
+    }
+    LS.set('gdLast',Date.now());
+    if(!live)await gdAudio(ids);
+    gdSet('ok');
+  }catch(e){
+    GD.dirty=GD.dirty||dirty;
+    if(e.status===404){GD.ids=null;GD.amap=null}
+    if(e.auth)gdSet('need');
+    else if(e.net||!navigator.onLine)gdSet('wait');
+    else{gdSet('err',e.message);GD.t=setTimeout(gdSync,120000)}
+  }finally{
+    GD.busy=false;
+    if(GD.again||(GD.dirty&&GD.state==='ok'))gdSchedule();
+  }
+}
+function gdMark(){if(!gdOn())return;GD.dirty=true;gdSchedule();if(GD.state!=='busy')gdPaint()}
+function gdSchedule(){if(!gdOn())return;if(!GD.first)GD.first=Date.now();clearTimeout(GD.t);GD.t=setTimeout(gdSync,Math.max(0,Math.min(5000,GD.first+30000-Date.now())))}
+const gdWhen=t=>{const d=new Date(t),hm=pad2(d.getHours())+':'+pad2(d.getMinutes());return new Date().toDateString()===d.toDateString()?hm:hm+' ngày '+pad2(d.getDate())+'/'+pad2(d.getMonth()+1)};
+function gdSet(s,msg='',prog=''){GD.state=s;GD.msg=msg;GD.prog=prog;gdPaint()}
+function gdLabel(){
+  const last=LS.get('gdLast',0);
+  switch(GD.state){
+    case'busy':return[(GD.prog?GD.msg+' '+GD.prog:GD.msg)+'…','Đang lưu'+(GD.prog?' '+GD.prog:'…')];
+    case'need':return['Cần bấm xác nhận Google để tiếp tục tự lưu (Google yêu cầu khoảng mỗi giờ một lần). Bấm vào đây.','Bấm để lưu Drive'];
+    case'wait':return['Đang mất mạng: mọi thay đổi vẫn nằm an toàn trên máy này và sẽ tự lưu lên Drive khi có mạng.','Chờ mạng'];
+    case'err':return['Chưa lưu được lên Drive: '+GD.msg+'. App sẽ tự thử lại.','Lỗi lưu Drive'];
+  }
+  if(GD.dirty)return['Có thay đổi, sẽ tự lưu lên Drive sau vài giây.','Chờ lưu…'];
+  return[last?'Đã lưu lên Google Drive lúc '+gdWhen(last)+'.':'Đã kết nối Google Drive.',last?'Đã lưu '+gdWhen(last).split(' ')[0]:'Drive'];
+}
+function gdPaint(){
+  const c=$('#gdChip'),on=gdOn();c.hidden=!on;
+  if(on){const [long,short]=gdLabel();c.dataset.s=GD.state==='ok'&&GD.dirty?'':GD.state;$('#gdChipT').textContent=short;c.title=long;c.setAttribute('aria-label','Google Drive: '+long)}
+  if($('#gdDlg').open)gdDlgPaint();
+}
+function gdDlgPaint(){
+  const on=gdOn();
+  $('#gdSetup').hidden=on;$('#gdOff').hidden=!on;$('#gdPull').hidden=!on;
+  $('#gdGo').textContent=on?(gdTokOk(30)?'Lưu ngay':'Xác nhận và lưu ngay'):'Kết nối Google Drive';
+  if(!on){$('#gdSt').hidden=true;return}
+  const q=LS.get('gdQuota',null),em=LS.get('gdEmail','');
+  $('#gdSt').hidden=false;
+  $('#gdSt').innerHTML=`<b>${esc(em||'Đã kết nối')}</b><span>${esc(gdLabel()[0])}</span>`+(q&&q.limit?`<span>Drive đã dùng ${gb(q.usage||0)} / ${gb(q.limit)}</span>`:'');
+}
+async function gdAbout(){try{const a=await gd('/about?fields='+encodeURIComponent('user(emailAddress),storageQuota(limit,usage)'));if(a.user&&a.user.emailAddress)LS.set('gdEmail',a.user.emailAddress);if(a.storageQuota)LS.set('gdQuota',{limit:+a.storageQuota.limit||0,usage:+a.storageQuota.usage||0});gdPaint()}catch{}}
+function gdOpen(){
+  $('#gdCid').value=gdCid();$('#gdMsg').textContent='';
+  gdLoad().catch(()=>{});$('#gdDlg').showModal();gdDlgPaint();
+  if(gdOn()&&gdTokOk(30))gdAbout();
+}
+$('#gdBtn').onclick=()=>{$('#showsDlg').close();gdOpen()};
+$('#gdChip').onclick=()=>{
+  if(gdOn()&&(GD.state==='need'||!gdTokOk(30))&&!GD.authing){gdAuth('').then(()=>{gdAbout();return gdSync()}).catch(e=>{toast(e.message);gdSet('need')});return}
+  gdOpen();
+};
+$('#gdGo').onclick=()=>{
+  const m=$('#gdMsg');
+  if(!gdOn()){
+    const id=$('#gdCid').value.trim();
+    if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(id)){m.textContent='Client ID có dạng …apps.googleusercontent.com. Xem hướng dẫn để tạo.';return}
+    LS.set('gdClient',id);m.textContent='Đang mở cửa sổ đăng nhập Google…';
+    gdAuth('select_account').then(async()=>{
+      LS.set('gdOn',true);LS.set('gdVer','');GD.ids=null;GD.amap=null;GD.dirty=true;
+      m.textContent='Đã kết nối. Đang lưu lần đầu, nếu có nhiều nhạc sẽ mất vài phút (có thể tiếp tục làm việc).';
+      await gdAbout();await gdSync();
+    }).catch(e=>{m.textContent=e.message});
+    return;
+  }
+  const go=()=>{GD.dirty=true;m.textContent='';return gdSync()};
+  if(gdTokOk(30))go();else gdAuth('').then(()=>{gdAbout();return go()}).catch(e=>{m.textContent=e.message});
+};
+$('#gdPull').onclick=()=>{
+  const go=()=>{LS.set('gdVer','');GD.amap=null;$('#gdMsg').textContent='Đang lấy dữ liệu và nhạc còn thiếu từ Drive…';return gdSync().then(()=>{if(GD.state==='ok')$('#gdMsg').textContent='Máy này đã có đủ dữ liệu trên Drive.'})};
+  if(gdTokOk(30))go();else gdAuth('').then(go).catch(e=>{$('#gdMsg').textContent=e.message});
+};
+$('#gdOff').onclick=async()=>{
+  if(!await ask('Ngắt kết nối Google Drive?','App ngừng tự lưu lên Drive trên máy này. Dữ liệu đã lưu trên Drive và trên máy vẫn giữ nguyên.','Ngắt kết nối'))return;
+  try{if(GD.tok&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(GD.tok,()=>{})}catch{}
+  LS.set('gdOn',false);LS.set('gdVer','');GD.tok=null;GD.ids=null;GD.amap=null;GD.dirty=false;clearTimeout(GD.t);gdSet('');
+  try{sessionStorage.removeItem('socue.gdTok')}catch{}
+  toast('Đã ngắt kết nối Google Drive');
+};
+/* token Google hết hạn sau khoảng 1 giờ: lần bấm nút tiếp theo (khi không phát nhạc, không khoá sửa) sẽ tự xin lại */
+document.addEventListener('click',e=>{
+  if(!gdOn()||GD.authing||live||playing||layers.size||gdTokOk(300))return;
+  if(!(GD.dirty||GD.state==='need')||Date.now()-GD.authAt<90000)return;
+  const b=e.target.closest('button');if(!b||b.id==='gdChip'||b.closest('#gdDlg,#cfm')||b.hasAttribute('data-play'))return;
+  gdAuth('').then(()=>gdSync()).catch(()=>gdSet('need'));
+},true);
+$('#liveTog').addEventListener('change',e=>{
+  if(!gdOn())return;
+  if(!e.target.checked){gdSchedule();return}
+  if(!GD.dirty)return;
+  if(gdTokOk(60))gdSync();else if(!GD.authing&&!playing&&!layers.size)gdAuth('').then(()=>gdSync()).catch(()=>gdSet('need'));
+});
+addEventListener('online',()=>{if(gdOn())gdSchedule()});
+addEventListener('offline',()=>{if(gdOn()&&!GD.busy)gdSet('wait')});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&gdOn()&&!GD.busy&&Date.now()-LS.get('gdLast',0)>120000)gdSync()});
+setInterval(()=>{if(gdOn()&&!document.hidden&&!GD.busy&&gdTokOk(30))gdSync()},300000);
+function gdStart(){gdPaint();if(!gdOn())return;gdLoad().catch(()=>{});gdSync()}
+
 /* ---------- events: library drawer ---------- */
 function setLib(open){
   $('#lib').hidden=!open;$('#libBtn').setAttribute('aria-expanded',open);document.body.classList.toggle('libopen',open);LS.set('lib',open);
@@ -1998,6 +2309,7 @@ applyTheme(LS.get('theme','light'));
   render();
   if(LS.get('lib',false))setLib(true);
   requestAnimationFrame(tick);
+  gdStart();
 })();
 }
 </script>
