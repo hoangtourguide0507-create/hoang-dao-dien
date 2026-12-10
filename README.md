@@ -41,8 +41,13 @@ Từ đó: **Chia sẻ** → **Tạo link chia sẻ** → link được chép s�
 
 Mỗi bài nhạc được lưu riêng nên một link chứa được cả chương trình dài: giới hạn 24 MB tính cho **từng bài** (khoảng 25 phút nhạc nén). Gói miễn phí của Cloudflare KV có tổng 1 GB cho mọi link, thỉnh thoảng hãy xoá link cũ.
 
+Tốc độ tạo link:
+- App nén nhiều bài cùng lúc trong nền (Web Worker, tối đa 6 bài trên máy tính, 2 bài trên điện thoại) và vừa nén vừa tải lên. Chuyển sang tab khác trong lúc chờ cũng không bị chậm lại.
+- Bài MP3 gốc đã nhẹ (từ 200 kbps trở xuống) mà không cắt, không fade thì gửi nguyên file, khỏi nén lại.
+- Máy chủ từ phiên bản 4: bài nào không đổi so với lần chia sẻ trước (cùng file, cùng cách cắt) thì máy chủ tự chép bản cũ sang link mới, khỏi nén và tải lên lại. Sửa một bài rồi gửi lại link thì chỉ bài đó phải xử lý. Bản cũ chỉ dùng lại được khi link cũ chứa nó còn hạn và chưa bị xoá.
+
 ### Cập nhật máy chủ lên bản mới
-Khi code trong `worker/socue-share.js` thay đổi: Cloudflare → **Workers & Pages** → `socue-share` → **Edit code** → xoá hết → dán bản mới → **Deploy**. Không cần làm lại KV hay mã bí mật. Máy chủ bản cũ vẫn tạo được link, nhưng cả trang (gồm nhạc) chỉ tối đa 24 MB.
+Khi code trong `worker/socue-share.js` thay đổi: Cloudflare → **Workers & Pages** → `socue-share` → **Edit code** → xoá hết → dán bản mới → **Deploy**. Không cần làm lại KV hay mã bí mật. Máy chủ bản cũ vẫn tạo được link, nhưng bản 1 chỉ chứa được tối đa 24 MB cho cả trang (gồm nhạc), và từ bản 4 trở đi mới dùng lại được các bài không đổi giữa các lần chia sẻ.
 
 ## Đồng bộ giữa các máy
 
