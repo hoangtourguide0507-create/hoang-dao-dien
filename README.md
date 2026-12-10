@@ -68,9 +68,7 @@ App chỉ xin quyền `drive.file`: chỉ thấy và sửa các file do chính S
 4. Mục **Audience**: bấm **Publish app** → Confirm (quyền `drive.file` không cần Google duyệt). Nếu muốn để chế độ Testing thì thêm Gmail của bạn vào **Test users**, nhưng Google sẽ hỏi lại quyền mỗi 7 ngày.
 5. Mục **Clients** → **Create client** → Application type: **Web application** → tên `Sổ Cue web` → **Authorized JavaScript origins** → **Add URI** → `https://director.mcthienan.com` → Create.
 6. Chép **Client ID** (dạng `123…-abc….apps.googleusercontent.com`; không cần Client secret).
-7. Mở app → **Danh sách show** → **Sao lưu nhạc** → dán Client ID → **Kết nối Google Drive** → chọn tài khoản → cho phép. Lần đầu app tải toàn bộ nhạc lên, nhiều nhạc có thể mất vài phút.
-
-Trên máy khác (hoặc trình duyệt khác): mở app → làm bước 7 với cùng Client ID và cùng tài khoản Google. App gộp dữ liệu: show nào sửa sau thì giữ bản đó, show đã xoá ở máy này cũng được xoá ở máy kia, nhạc còn thiếu tự tải về.
+7. Thay giá trị `GD_CID_DEFAULT` trong `index.html` bằng Client ID mới rồi đưa lên GitHub. Sau đó trong app: **Danh sách show** → **Sao lưu nhạc** → **Kết nối Google Drive**.
 
 ## Thư viện dùng kèm
 - `vendor/lame.min.js`: [lamejs](https://github.com/zhuker/lamejs), bộ mã hoá MP3 dựa trên LAME (lame.sourceforge.net), giấy phép LGPL — xem `vendor/LICENSE-lamejs.txt`.
