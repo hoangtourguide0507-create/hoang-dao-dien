@@ -17,7 +17,8 @@ Một trang HTML duy nhất (`index.html`), không cần cài đặt hay build.
 - Giao diện Sáng / Tối / Tự động (theo máy), mặc định Sáng
 - Danh sách show (nút trên cùng hoặc phím L): ngày diễn, đếm ngược, Sắp diễn / Đã diễn, tìm không cần dấu, số dòng đã có nhạc, nhân bản làm mẫu, xoá
 - Nhiều show, tự lưu, chế độ "Khoá sửa" khi chạy show
-- Tự lưu lên Google Drive (trong Danh sách show → Google Drive): mọi show, kho nhạc và cài đặt tự lưu vào thư mục `Sổ Cue` trên Drive của bạn vài giây sau mỗi lần sửa; máy khác kết nối cùng tài khoản là có đủ kịch bản và nhạc. Xem mục bên dưới
+- Đồng bộ giữa các máy (nút đám mây trên cùng): show, kho nhạc (danh sách bài, đoạn cắt, album) và cài đặt tự đồng bộ qua máy chủ Cloudflare của bạn vài giây sau mỗi lần sửa, không cần đăng nhập; máy mới dán "mã kết nối" là có kịch bản
+- Sao lưu nhạc (Danh sách show → Sao lưu nhạc): bấm một nút để tải các bài mới lên Google Drive, hoặc tải file .socue; app nhắc khi có nhạc chưa sao lưu quá 7 ngày; máy mới bấm "Lấy nhạc còn thiếu từ Drive"
 - Sao lưu / Khôi phục (trong Danh sách show): một file `.socue` chứa toàn bộ show, kho nhạc, album và cài đặt, để chuyển sang máy khác hoặc địa chỉ web khác. Khôi phục chỉ thêm phần còn thiếu, không ghi đè
 
 ## Đưa lên web
@@ -43,16 +44,21 @@ Mỗi bài nhạc được lưu riêng nên một link chứa được cả chư
 ### Cập nhật máy chủ lên bản mới
 Khi code trong `worker/socue-share.js` thay đổi: Cloudflare → **Workers & Pages** → `socue-share` → **Edit code** → xoá hết → dán bản mới → **Deploy**. Không cần làm lại KV hay mã bí mật. Máy chủ bản cũ vẫn tạo được link, nhưng cả trang (gồm nhạc) chỉ tối đa 24 MB.
 
-## Tự lưu lên Google Drive
+## Đồng bộ giữa các máy
 
-App lưu thẳng vào Google Drive của bạn, không qua máy chủ nào khác. App chỉ xin quyền `drive.file`: chỉ thấy và sửa các file do chính Sổ Cue tạo, không đọc được file khác trong Drive.
+Dùng chính máy chủ Cloudflare của mục "Link chia sẻ cho khách" (cần code `worker/socue-share.js` từ phiên bản 3 trở lên, xem "Cập nhật máy chủ lên bản mới"). Không cần cài thêm gì.
 
-Trên Drive sẽ có:
-- `Sổ Cue/so-cue-du-lieu.json`: toàn bộ show, kho nhạc, album, cài đặt. Drive tự giữ lịch sử các lần sửa (chuột phải → Quản lý phiên bản).
-- `Sổ Cue/Lịch sử/`: bản cuối của mỗi ngày làm việc, giữ 30 bản gần nhất.
-- `Sổ Cue/Nhạc/`: mỗi file nhạc một lần, tên file là mã bài.
+- Show, kho nhạc (danh sách bài, đoạn cắt, album) và cài đặt được lưu ở khoá `sync:v1` trong KV, vài giây sau mỗi lần sửa. File nhạc không nằm ở đây.
+- Mỗi lần ghi kèm số phiên bản; máy nào ghi sau mà chưa có thay đổi của máy kia thì app tự gộp (show sửa sau thì giữ bản đó, show đã xoá ở máy này cũng xoá ở máy kia) rồi ghi lại.
+- Mỗi ngày máy chủ giữ một bản cũ (`sync:h:<ngày>`) trong 30 ngày.
+- Thêm máy: trên máy đang dùng bấm nút đám mây → **Chép mã kết nối** → gửi sang máy kia → mở app trên máy đó → nút đám mây → dán mã → **Kết nối**. Mã chứa địa chỉ máy chủ và mã bí mật, đừng gửi cho người khác.
+- Gói miễn phí của Cloudflare KV cho 1.000 lần ghi mỗi ngày (dùng chung với link khách); app gộp các lần sửa liên tiếp, tối đa khoảng 1 lần ghi mỗi phút khi đang sửa.
 
-App đã gắn sẵn Client ID của dự án Google Cloud **So Cue** (chạy trên `https://director.mcthienan.com`), nên chỉ cần: **Danh sách show → Google Drive → Kết nối Google Drive**. Dự án đã ở chế độ chính thức (In production), mọi tài khoản Google đều kết nối được; chính sách bảo mật ở [`privacy.html`](privacy.html) (director.mcthienan.com/privacy.html).
+## Sao lưu nhạc lên Google Drive
+
+Danh sách show → **Sao lưu nhạc**. Lần đầu bấm **Kết nối Google Drive** (chọn tài khoản, cho phép), sau đó mỗi lần bấm **Lưu nhạc mới lên Drive** chỉ tải những bài chưa có. Máy mới bấm **Lấy nhạc còn thiếu từ Drive**. Google cần xác nhận lại khi đã quá khoảng 1 giờ kể từ lần trước; vì chỉ chạy khi bạn bấm nên cửa sổ Google chỉ hiện lúc đó. App nhắc khi có nhạc chưa sao lưu quá 7 ngày.
+
+App chỉ xin quyền `drive.file`: chỉ thấy và sửa các file do chính Sổ Cue tạo (thư mục `Sổ Cue`, nhạc trong `Sổ Cue/Nhạc`). App đã gắn sẵn Client ID của dự án Google Cloud **So Cue** (ở chế độ chính thức, chạy trên `https://director.mcthienan.com`); chính sách bảo mật ở [`privacy.html`](privacy.html).
 
 ### Tự tạo Client ID riêng (khi đổi tên miền hoặc dùng tài khoản Google Cloud khác)
 
@@ -62,16 +68,7 @@ App đã gắn sẵn Client ID của dự án Google Cloud **So Cue** (chạy tr
 4. Mục **Audience**: bấm **Publish app** → Confirm (quyền `drive.file` không cần Google duyệt). Nếu muốn để chế độ Testing thì thêm Gmail của bạn vào **Test users**, nhưng Google sẽ hỏi lại quyền mỗi 7 ngày.
 5. Mục **Clients** → **Create client** → Application type: **Web application** → tên `Sổ Cue web` → **Authorized JavaScript origins** → **Add URI** → `https://director.mcthienan.com` → Create.
 6. Chép **Client ID** (dạng `123…-abc….apps.googleusercontent.com`; không cần Client secret).
-7. Mở app → **Danh sách show** → **Google Drive** → dán Client ID → **Kết nối Google Drive** → chọn tài khoản → cho phép. Lần đầu app tải toàn bộ nhạc lên, nhiều nhạc có thể mất vài phút; vẫn làm việc bình thường trong lúc đó.
-
-Trên máy khác (hoặc trình duyệt khác): mở app → làm bước 7 với cùng Client ID và cùng tài khoản Google. App gộp dữ liệu: show nào sửa sau thì giữ bản đó, show đã xoá ở máy này cũng được xoá ở máy kia, nhạc còn thiếu tự tải về.
-
-### Lưu ý khi dùng
-- Nút đám mây trên thanh trên cùng cho biết trạng thái: **Đã lưu 14:05**, **Đang lưu…**, **Chờ mạng**, hoặc **Bấm để lưu Drive**.
-- Google chỉ cấp quyền cho trang web khoảng 1 giờ mỗi lần. Hết giờ, app tự xin lại ở lần bấm nút tiếp theo (cửa sổ Google bật lên rồi tự đóng). Lúc đang phát nhạc hoặc bật **Khoá sửa**, app không tự bật cửa sổ này; bấm nút đám mây khi tiện.
-- Khi bật **Khoá sửa**, app chỉ lưu kịch bản, tạm ngừng tải nhạc lên hoặc về để không chiếm mạng lúc chạy show.
-- Đổi tên miền app thì thêm tên miền mới vào **Authorized JavaScript origins** ở bước 5.
-- File sao lưu `.socue` vẫn dùng được song song, ví dụ để chép sang USB trước show.
+7. Thay giá trị `GD_CID_DEFAULT` trong `index.html` bằng Client ID mới rồi đưa lên GitHub. Sau đó trong app: **Danh sách show** → **Sao lưu nhạc** → **Kết nối Google Drive**.
 
 ## Thư viện dùng kèm
 - `vendor/lame.min.js`: [lamejs](https://github.com/zhuker/lamejs), bộ mã hoá MP3 dựa trên LAME (lame.sourceforge.net), giấy phép LGPL — xem `vendor/LICENSE-lamejs.txt`.

@@ -1,4 +1,4 @@
-// Sổ Cue · máy chủ link chia sẻ (Cloudflare Worker + KV) · phiên bản 2
+// Sổ Cue · máy chủ link chia sẻ + đồng bộ kịch bản (Cloudflare Worker + KV) · phiên bản 3
 // Cài đặt: xem hướng dẫn trong README.md, mục "Link chia sẻ cho khách".
 // Cần 2 cấu hình trong Cloudflare:
 //   - KV namespace gắn vào Worker với tên biến: SHARES
@@ -7,14 +7,20 @@
 // Cách lưu: mỗi link gồm một trang (khoá = mã link) và từng bài nhạc lưu riêng
 // (khoá = a:<mã link>:<số thứ tự>), nên giới hạn 24 MB tính cho từng mục chứ
 // không cho cả chương trình. Trang và nhạc cùng tự hết hạn.
+//
+// Đồng bộ kịch bản (từ phiên bản 3): khoá sync:v1 giữ toàn bộ show, kho nhạc (danh sách bài,
+// không gồm file nhạc) và cài đặt; metadata.ver tăng sau mỗi lần ghi. App gửi kèm số ver nó đang
+// có, máy chủ từ chối (409) nếu máy khác đã ghi trước, app gộp rồi gửi lại. Mỗi ngày giữ một
+// bản cũ ở sync:h:<ngày> trong 30 ngày.
 
-const VERSION = 2;
+const VERSION = 3;
+const SYNC_KEY = 'sync:v1';
 const MAX_BYTES = 24 * 1024 * 1024; // KV giới hạn 25 MiB mỗi mục
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET,HEAD,POST,PUT,DELETE,OPTIONS',
-  'Access-Control-Allow-Headers': 'Authorization,Content-Type,X-Title,X-Bytes',
+  'Access-Control-Allow-Headers': 'Authorization,Content-Type,X-Title,X-Bytes,X-From',
   'Access-Control-Expose-Headers': 'Content-Range,Content-Length,Accept-Ranges',
   'Access-Control-Max-Age': '86400'
 };
@@ -135,11 +141,46 @@ export default {
       let cursor;
       do {
         const r = await env.SHARES.list({ cursor });
-        for (const k of r.keys) if (!k.name.startsWith('a:')) out.push({ id: k.name, url: `${url.origin}/s/${k.name}`, expiration: k.expiration || null, ...(k.metadata || {}) });
+        for (const k of r.keys) if (!k.name.startsWith('a:') && !k.name.startsWith('sync:')) out.push({ id: k.name, url: `${url.origin}/s/${k.name}`, expiration: k.expiration || null, ...(k.metadata || {}) });
         cursor = r.list_complete ? null : r.cursor;
       } while (cursor);
       out.sort((a, b) => (b.created || 0) - (a.created || 0));
       return json({ ok: true, v: VERSION, shares: out });
+    }
+
+    // Đồng bộ kịch bản: đọc bản mới nhất
+    if (path === '/api/sync' && req.method === 'GET') {
+      if (!authed(req, env)) return json({ error: 'Sai mã bí mật' }, 401);
+      const { value, metadata } = await env.SHARES.getWithMetadata(SYNC_KEY, { type: 'text' });
+      return json({ ok: true, ver: (metadata && metadata.ver) || 0, saved: (metadata && metadata.saved) || 0, data: value ? JSON.parse(value) : null });
+    }
+
+    // Đồng bộ kịch bản: ghi, chỉ khi ?base= trùng phiên bản đang lưu
+    if (path === '/api/sync' && req.method === 'PUT') {
+      if (!authed(req, env)) return json({ error: 'Sai mã bí mật' }, 401);
+      const base = +(url.searchParams.get('base') || 0);
+      const cur = await env.SHARES.getWithMetadata(SYNC_KEY, { type: 'text' });
+      const ver = (cur.metadata && cur.metadata.ver) || 0;
+      if (ver !== base) return json({ ok: false, conflict: true, ver, data: cur.value ? JSON.parse(cur.value) : null }, 409);
+      const body = await req.text();
+      if (!body || body.length > MAX_BYTES) return json({ error: 'Dữ liệu kịch bản quá lớn' }, 413);
+      try { JSON.parse(body); } catch (e) { return json({ error: 'Dữ liệu không hợp lệ' }, 400); }
+      if (cur.value && cur.metadata && cur.metadata.saved) {
+        const day = new Date(cur.metadata.saved + 7 * 3600e3).toISOString().slice(0, 10); // giờ Việt Nam
+        const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+        if (day < today && !(await env.SHARES.get('sync:h:' + day))) await env.SHARES.put('sync:h:' + day, cur.value, { expirationTtl: 30 * 86400 });
+      }
+      await env.SHARES.put(SYNC_KEY, body, { metadata: { ver: ver + 1, saved: Date.now(), from: (req.headers.get('X-From') || '').slice(0, 80) } });
+      return json({ ok: true, ver: ver + 1 });
+    }
+
+    // Đồng bộ kịch bản: các bản theo ngày còn giữ, hoặc một bản (?day=YYYY-MM-DD)
+    if (path === '/api/sync/history' && req.method === 'GET') {
+      if (!authed(req, env)) return json({ error: 'Sai mã bí mật' }, 401);
+      const day = (url.searchParams.get('day') || '').replace(/[^0-9-]/g, '');
+      if (day) { const v = await env.SHARES.get('sync:h:' + day); return v ? json({ ok: true, day, data: JSON.parse(v) }) : json({ error: 'Không có bản ngày này' }, 404); }
+      const r = await env.SHARES.list({ prefix: 'sync:h:' });
+      return json({ ok: true, days: r.keys.map(k => k.name.slice(7)).sort().reverse() });
     }
 
     // App xin mã cho link mới (chưa lưu gì)

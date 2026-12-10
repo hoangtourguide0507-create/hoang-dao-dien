@@ -46,7 +46,8 @@ button,input,select{font:inherit;color:inherit}
 #themeBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 .gdc{min-height:40px;font-size:14px;padding:0 12px;color:var(--mute)}
 .gdc svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
-.gdc[data-s=need],.gdc[data-s=err]{color:var(--red);border-color:var(--red)}
+.gdc[data-s=err]{color:var(--red);border-color:var(--red)}
+.mbh{font-size:15px;margin:16px 0 4px}
 .gdc[data-s=busy] svg{animation:gdpulse 1.2s ease-in-out infinite}
 @keyframes gdpulse{50%{opacity:.3}}
 .gdst{display:grid;gap:2px;background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px;margin:6px 0 10px}
@@ -64,7 +65,7 @@ button,input,select{font:inherit;color:inherit}
   <button class="btn edit-only" id="shareBtn">Chia sẻ</button>
   <button class="btn" id="libBtn" aria-expanded="false" aria-controls="lib">Kho nhạc</button>
   <button class="btn" id="themeBtn" title="Đổi giao diện sáng / tối"></button>
-  <button class="btn gdc" id="gdChip" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 15.5h8.3a3.4 3.4 0 0 0 .4-6.8 5 5 0 0 0-9.6 1A2.9 2.9 0 0 0 6 15.5z"/></svg><span id="gdChipT"></span></button>
+  <button class="btn gdc" id="syncChip"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 15.5h8.3a3.4 3.4 0 0 0 .4-6.8 5 5 0 0 0-9.6 1A2.9 2.9 0 0 0 6 15.5z"/></svg><span id="syncChipT"></span></button>
   <span class="sp"></span>
   <label class="sw"><input type="checkbox" id="scriptTog" checked> Script MC</label>
   <label class="sw"><input type="checkbox" id="liveTog"> Khoá sửa</label>
@@ -426,7 +427,7 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
     <div class="tabs" id="shTabs" role="tablist"><button data-f="up" role="tab">Sắp diễn</button><button data-f="past" role="tab">Đã diễn</button><button data-f="all" role="tab">Tất cả</button></div>
   </div>
   <div class="shlist" id="shList"></div>
-  <div class="drow"><button type="button" class="lnk sdel" id="bkBtn" title="Tải một file chứa toàn bộ show, kho nhạc và cài đặt để chuyển sang máy hoặc địa chỉ khác">Sao lưu</button><button type="button" class="lnk" id="gdBtn" title="Tự lưu mọi show và nhạc lên Google Drive của bạn">Google Drive</button><button type="button" class="lnk edit-only" id="rsBtn" title="Mở file sao lưu .socue để thêm show và nhạc vào máy này">Khôi phục</button><button type="button" class="btn edit-only" id="shImp">Nhập Excel</button><button type="button" class="btn pri edit-only" id="shNew">+ Show mới</button></div>
+  <div class="drow"><button type="button" class="lnk sdel" id="bkBtn" title="Tải một file chứa toàn bộ show, kho nhạc và cài đặt để chuyển sang máy hoặc địa chỉ khác">Sao lưu</button><button type="button" class="lnk" id="gdBtn" title="Sao lưu file nhạc lên Google Drive hoặc ra file">Sao lưu nhạc</button><button type="button" class="lnk edit-only" id="rsBtn" title="Mở file sao lưu .socue để thêm show và nhạc vào máy này">Khôi phục</button><button type="button" class="btn edit-only" id="shImp">Nhập Excel</button><button type="button" class="btn pri edit-only" id="shNew">+ Show mới</button></div>
 </dialog>
 
 <dialog id="impDlg">
@@ -512,22 +513,35 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
 </dialog>
 
 <dialog id="gdDlg">
-  <h2>Tự lưu lên Google Drive</h2>
-  <p class="sub">Mọi show, kho nhạc và cài đặt tự lưu vào thư mục <b>Sổ Cue</b> trong Google Drive của bạn vài giây sau mỗi lần sửa. Mở app trên máy khác, kết nối cùng tài khoản Google là có đủ kịch bản và nhạc.</p>
-  <div id="gdSetup">
-    <label>Client ID của Google<input class="fld" id="gdCid" autocomplete="off" spellcheck="false" placeholder="….apps.googleusercontent.com"></label>
-    <p class="hint">Tạo một lần, miễn phí, khoảng 5 phút. Xem hướng dẫn từng bước <a href="https://github.com/hoangtourguide0507-create/hoang-dao-dien#t%E1%BB%B1-l%C6%B0u-l%C3%AAn-google-drive" target="_blank" rel="noopener">tại đây</a>.</p>
-  </div>
+  <h2>Sao lưu nhạc</h2>
+  <p class="sub">Kịch bản và cài đặt đã tự đồng bộ giữa các máy. File nhạc nặng nên sao lưu bằng nút bấm; mỗi lần chỉ tải những bài mới.</p>
+  <div class="gdst" id="mbSt"></div>
+  <h3 class="mbh">Google Drive</h3>
+  <div id="gdSetup" hidden><label>Client ID của Google<input class="fld" id="gdCid" autocomplete="off" spellcheck="false"></label></div>
   <div class="gdst" id="gdSt" hidden></div>
+  <p class="hint" style="margin:2px 0 8px">Lưu vào thư mục <b>Sổ Cue</b> trên Drive của bạn. Máy mới bấm “Lấy nhạc còn thiếu” là có đủ nhạc. Sổ Cue chỉ thấy các file do chính nó tạo, xem <a href="privacy.html" target="_blank" rel="noopener">chính sách bảo mật</a>.</p>
+  <div class="trb"><button type="button" class="btn pri" id="gdGo">Kết nối Google Drive</button><button type="button" class="btn" id="gdPull" hidden>Lấy nhạc còn thiếu từ Drive</button><button type="button" class="lnk" id="gdOff" hidden>Ngắt kết nối</button></div>
   <p class="hint" id="gdMsg" role="status"></p>
-  <ul class="hint gdnote">
-    <li>Kịch bản lưu thành một file; Drive tự giữ lịch sử sửa, app giữ thêm 30 bản cuối ngày trong thư mục <b>Lịch sử</b>.</li>
-    <li>Mỗi bài nhạc chỉ tải lên một lần. Khi bật <b>Khoá sửa</b>, app chỉ lưu kịch bản, tạm ngừng tải nhạc để không chiếm mạng lúc chạy show.</li>
-    <li>Google yêu cầu xác nhận lại khoảng mỗi giờ: app tự xin ở lần bấm nút tiếp theo (cửa sổ Google hiện lên rồi tự đóng), hoặc bấm nút Drive trên thanh trên cùng.</li>
-    <li>Mất mạng vẫn làm việc bình thường, có mạng lại thì tự lưu.</li>
-    <li>Sổ Cue chỉ thấy các file do chính nó tạo trong Drive. Xem <a href="privacy.html" target="_blank" rel="noopener">chính sách bảo mật</a>.</li>
-  </ul>
-  <div class="drow"><button type="button" class="lnk sdel" id="gdOff" hidden>Ngắt kết nối</button><button type="button" class="btn" data-close>Đóng</button><button type="button" class="btn" id="gdPull" hidden>Lấy dữ liệu từ Drive</button><button type="button" class="btn pri" id="gdGo">Kết nối Google Drive</button></div>
+  <h3 class="mbh">File sao lưu</h3>
+  <p class="hint" style="margin:2px 0 8px">Một file .socue gồm toàn bộ show, kho và nhạc, để cất vào iCloud Drive, Google Drive hoặc USB.</p>
+  <div class="trb"><button type="button" class="btn" id="mbFile">Tải file sao lưu</button><button type="button" class="btn edit-only" id="mbOpen">Mở file sao lưu</button></div>
+  <div class="drow"><button type="button" class="btn" data-close>Đóng</button></div>
+</dialog>
+
+<dialog id="syncDlg">
+  <h2>Đồng bộ giữa các máy</h2>
+  <p class="sub">Show, kho nhạc (danh sách bài, đoạn cắt, album) và cài đặt tự đồng bộ qua máy chủ Cloudflare của bạn vài giây sau mỗi lần sửa, không cần đăng nhập. File nhạc sao lưu riêng ở mục Sao lưu nhạc.</p>
+  <div class="gdst" id="syncSt"></div>
+  <div id="syncJoin" hidden>
+    <label>Mã kết nối<textarea class="fld" id="syncCode" rows="3" spellcheck="false" placeholder="Dán mã kết nối chép từ máy đang dùng (nút Đồng bộ → Chép mã kết nối)"></textarea></label>
+    <div class="trb"><button type="button" class="btn pri" id="syncJoinBtn">Kết nối</button></div>
+  </div>
+  <div id="syncHave">
+    <p class="hint">Dùng thêm máy khác: bấm <b>Chép mã kết nối</b>, gửi sang máy kia (ví dụ Zalo cho chính mình), mở app trên máy đó và dán vào. Mã này như chìa khoá, đừng gửi cho người khác.</p>
+    <div class="trb"><button type="button" class="btn" id="syncCopy">Chép mã kết nối</button><button type="button" class="btn pri" id="syncNow">Đồng bộ ngay</button></div>
+  </div>
+  <p class="hint" id="syncMsg" role="status"></p>
+  <div class="drow"><button type="button" class="lnk sdel" id="syncMusic">Sao lưu nhạc</button><button type="button" class="btn" data-close>Đóng</button></div>
 </dialog>
 
 <dialog id="albDlg">
@@ -1811,6 +1825,7 @@ async function makeBackup(){
   const blob=new Blob([BK_MAGIC+String(man.length).padStart(12,'0')+'\n',man,...parts],{type:'application/octet-stream'});
   const fn='So Cue sao luu '+todayISO()+'.socue';
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),120000);
+  mbMark(audio.map(x=>x.key));
   toast(`Đã tạo file sao lưu ${fn} (${gb(blob.size)}): ${shows.length} show, ${audio.length} file nhạc`);
 }
 async function readBackup(file){
@@ -1928,7 +1943,7 @@ DB.put=o=>{gdMark();return DBraw.put(o)};
 DB.del=id=>{const t=gdTombs();t[id]=Date.now();LS.set('gdDel',t);gdMark();return DBraw.del(id)};
 DB.putLib=o=>{gdMark();return DBraw.putLib(o)};
 DB.putA=(k,b)=>{gdMark();return DBraw.putA(k,b)};
-const GD_SKIP=/^socue\.(cur|live|lib|libTab|openCats|gd[A-Za-z]*)$/;
+const GD_SKIP=/^socue\.(cur|live|lib|libTab|openCats|gd[A-Za-z]*|sync[A-Za-z]*|bk[A-Za-z]*)$/;
 function gdPayload(){
   const settings={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('socue.')&&!GD_SKIP.test(k))settings[k]=localStorage.getItem(k)}}catch{}
   return{app:'socue',v:1,saved:Date.now(),from:location.host,shows,lib,deleted:gdTombs(),settings};
@@ -1982,6 +1997,7 @@ async function gdAudio(ids){
     const b=await DB.getA(up[i]).catch(()=>null);if(!b)continue;
     map.set(up[i],await gdPutBlob(ids.aud,up[i],b));
   }
+  mbMark(keys.filter(k=>map.has(k)));
   let down=keys.filter(k=>!have.has(k));if(!down.length)return;
   if(down.some(k=>!map.has(k)))map=await gdAmap(ids,true);
   down=down.filter(k=>map.has(k));
@@ -2046,36 +2062,31 @@ async function gdSync(){
     if(e.status===404){GD.ids=null;GD.amap=null}
     if(e.auth)gdSet('need');
     else if(e.net||!navigator.onLine)gdSet('wait');
-    else{gdSet('err',e.message);GD.t=setTimeout(gdSync,120000)}
+    else gdSet('err',e.message);
   }finally{
     GD.busy=false;
-    if(GD.again||(GD.dirty&&GD.state==='ok'))gdSchedule();
+    if(GD.again)gdSchedule();
   }
 }
-function gdMark(){if(!gdOn())return;GD.dirty=true;gdSchedule();if(GD.state!=='busy')gdPaint()}
+function gdMark(){wsMark();if(gdOn())GD.dirty=true}
 function gdSchedule(){if(!gdOn())return;if(!GD.first)GD.first=Date.now();clearTimeout(GD.t);GD.t=setTimeout(gdSync,Math.max(0,Math.min(5000,GD.first+30000-Date.now())))}
 const gdWhen=t=>{const d=new Date(t),hm=pad2(d.getHours())+':'+pad2(d.getMinutes());return new Date().toDateString()===d.toDateString()?hm:hm+' ngày '+pad2(d.getDate())+'/'+pad2(d.getMonth()+1)};
 function gdSet(s,msg='',prog=''){GD.state=s;GD.msg=msg;GD.prog=prog;gdPaint()}
 function gdLabel(){
   const last=LS.get('gdLast',0);
   switch(GD.state){
-    case'busy':return[(GD.prog?GD.msg+' '+GD.prog:GD.msg)+'…','Đang lưu'+(GD.prog?' '+GD.prog:'…')];
-    case'need':return['Cần bấm xác nhận Google để tiếp tục tự lưu (Google yêu cầu khoảng mỗi giờ một lần). Bấm vào đây.','Bấm để lưu Drive'];
-    case'wait':return['Đang mất mạng: mọi thay đổi vẫn nằm an toàn trên máy này và sẽ tự lưu lên Drive khi có mạng.','Chờ mạng'];
-    case'err':return['Chưa lưu được lên Drive: '+GD.msg+'. App sẽ tự thử lại.','Lỗi lưu Drive'];
+    case'busy':return[(GD.prog?GD.msg+' '+GD.prog:GD.msg)+'…'];
+    case'need':return['Google cần xác nhận lại: bấm “Lưu nhạc mới lên Drive”.'];
+    case'wait':return['Đang mất mạng, có mạng lại thì bấm lưu lần nữa.'];
+    case'err':return['Chưa lưu được lên Drive: '+GD.msg+'.'];
   }
-  if(GD.dirty)return['Có thay đổi, sẽ tự lưu lên Drive sau vài giây.','Chờ lưu…'];
-  return[last?'Đã lưu lên Google Drive lúc '+gdWhen(last)+'.':'Đã kết nối Google Drive.',last?'Đã lưu '+gdWhen(last).split(' ')[0]:'Drive'];
+  return[last?'Lần lưu lên Drive gần nhất lúc '+gdWhen(last)+'.':'Đã kết nối Google Drive.'];
 }
-function gdPaint(){
-  const c=$('#gdChip'),on=gdOn();c.hidden=!on;
-  if(on){const [long,short]=gdLabel();c.dataset.s=GD.state==='ok'&&GD.dirty?'':GD.state;$('#gdChipT').textContent=short;c.title=long;c.setAttribute('aria-label','Google Drive: '+long)}
-  if($('#gdDlg').open)gdDlgPaint();
-}
+function gdPaint(){if($('#gdDlg').open)gdDlgPaint()}
 function gdDlgPaint(){
   const on=gdOn();
-  $('#gdSetup').hidden=on;$('#gdOff').hidden=!on;$('#gdPull').hidden=!on;
-  $('#gdGo').textContent=on?(gdTokOk(30)?'Lưu ngay':'Xác nhận và lưu ngay'):'Kết nối Google Drive';
+  $('#gdSetup').hidden=true;$('#gdOff').hidden=!on;$('#gdPull').hidden=!on;
+  $('#gdGo').textContent=on?'Lưu nhạc mới lên Drive':'Kết nối Google Drive';$('#gdGo').disabled=GD.busy;mbPaint();
   if(!on){$('#gdSt').hidden=true;return}
   const q=LS.get('gdQuota',null),em=LS.get('gdEmail','');
   $('#gdSt').hidden=false;
@@ -2088,10 +2099,8 @@ function gdOpen(){
   if(gdOn()&&gdTokOk(30))gdAbout();
 }
 $('#gdBtn').onclick=()=>{$('#showsDlg').close();gdOpen()};
-$('#gdChip').onclick=()=>{
-  if(gdOn()&&(GD.state==='need'||!gdTokOk(30))&&!GD.authing){gdAuth('').then(()=>{gdAbout();return gdSync()}).catch(e=>{toast(e.message);gdSet('need')});return}
-  gdOpen();
-};
+$('#mbFile').onclick=()=>makeBackup().then(()=>mbPaint()).catch(()=>toast('Không tạo được file sao lưu'));
+$('#mbOpen').onclick=()=>{$('#bkIn').value='';$('#bkIn').click()};
 $('#gdGo').onclick=()=>{
   const m=$('#gdMsg');
   if(!gdOn()){
@@ -2101,42 +2110,146 @@ $('#gdGo').onclick=()=>{
     gdAuth('select_account').then(async()=>{
       LS.set('gdOn',true);LS.set('gdVer','');GD.ids=null;GD.amap=null;GD.dirty=true;
       m.textContent='Đã kết nối. Đang lưu lần đầu, nếu có nhiều nhạc sẽ mất vài phút (có thể tiếp tục làm việc).';
-      await gdAbout();await gdSync();
+      await gdAbout();await gdSync();if(GD.state==='ok')m.textContent='Đã lưu xong nhạc lên Drive.';
     }).catch(e=>{m.textContent=e.message});
     return;
   }
-  const go=()=>{GD.dirty=true;m.textContent='';return gdSync()};
+  const go=()=>{GD.dirty=true;m.textContent='';return gdSync().then(()=>{if(GD.state==='ok')m.textContent='Đã lưu xong nhạc lên Drive.'})};
   if(gdTokOk(30))go();else gdAuth('').then(()=>{gdAbout();return go()}).catch(e=>{m.textContent=e.message});
 };
 $('#gdPull').onclick=()=>{
-  const go=()=>{LS.set('gdVer','');GD.amap=null;$('#gdMsg').textContent='Đang lấy dữ liệu và nhạc còn thiếu từ Drive…';return gdSync().then(()=>{if(GD.state==='ok')$('#gdMsg').textContent='Máy này đã có đủ dữ liệu trên Drive.'})};
+  const go=()=>{LS.set('gdVer','');GD.amap=null;$('#gdMsg').textContent='Đang lấy nhạc còn thiếu từ Drive…';return gdSync().then(()=>{if(GD.state==='ok')$('#gdMsg').textContent='Máy này đã có đủ nhạc trên Drive.'})};
   if(gdTokOk(30))go();else gdAuth('').then(go).catch(e=>{$('#gdMsg').textContent=e.message});
 };
 $('#gdOff').onclick=async()=>{
-  if(!await ask('Ngắt kết nối Google Drive?','App ngừng tự lưu lên Drive trên máy này. Dữ liệu đã lưu trên Drive và trên máy vẫn giữ nguyên.','Ngắt kết nối'))return;
+  if(!await ask('Ngắt kết nối Google Drive?','Nhạc đã lưu trên Drive và trên máy vẫn giữ nguyên.','Ngắt kết nối'))return;
   try{if(GD.tok&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(GD.tok,()=>{})}catch{}
   LS.set('gdOn',false);LS.set('gdVer','');GD.tok=null;GD.ids=null;GD.amap=null;GD.dirty=false;clearTimeout(GD.t);gdSet('');
   try{sessionStorage.removeItem('socue.gdTok')}catch{}
   toast('Đã ngắt kết nối Google Drive');
 };
-/* token Google hết hạn sau khoảng 1 giờ: lần bấm nút tiếp theo (khi không phát nhạc, không khoá sửa) sẽ tự xin lại */
-document.addEventListener('click',e=>{
-  if(!gdOn()||GD.authing||live||playing||layers.size||gdTokOk(300))return;
-  if(!(GD.dirty||GD.state==='need')||Date.now()-GD.authAt<90000)return;
-  const b=e.target.closest('button');if(!b||b.id==='gdChip'||b.closest('#gdDlg,#cfm')||b.hasAttribute('data-play'))return;
-  gdAuth('').then(()=>gdSync()).catch(()=>gdSet('need'));
-},true);
-$('#liveTog').addEventListener('change',e=>{
-  if(!gdOn())return;
-  if(!e.target.checked){gdSchedule();return}
-  if(!GD.dirty)return;
-  if(gdTokOk(60))gdSync();else if(!GD.authing&&!playing&&!layers.size)gdAuth('').then(()=>gdSync()).catch(()=>gdSet('need'));
-});
-addEventListener('online',()=>{if(gdOn())gdSchedule()});
-addEventListener('offline',()=>{if(gdOn()&&!GD.busy)gdSet('wait')});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&gdOn()&&!GD.busy&&Date.now()-LS.get('gdLast',0)>120000)gdSync()});
-setInterval(()=>{if(gdOn()&&!document.hidden&&!GD.busy&&gdTokOk(30))gdSync()},300000);
-function gdStart(){gdPaint();if(!gdOn())return;gdLoad().catch(()=>{});gdSync()}
+/* ---------- đồng bộ kịch bản qua máy chủ Cloudflare của bạn (Worker socue-share, từ phiên bản 3) ---------- */
+/* Show, kho nhạc (danh sách bài, không gồm file), album, cài đặt: kéo về, gộp (bản sửa sau thắng), rồi mới đẩy lên. Không cần đăng nhập. */
+const WS={busy:false,again:false,dirty:false,t:null,first:0,state:'',msg:'',missShown:false};
+const wsCfg=()=>{const c=linkCfg();return c.url&&c.key.length>=16?c:null};
+const wsOn=()=>!!wsCfg()&&LS.get('syncOn',true);
+async function wsApi(method,body,base){
+  const c=wsCfg();let r;
+  try{r=await fetch(c.url+'/api/sync'+(method==='PUT'?'?base='+base:''),{method,cache:'no-store',headers:{Authorization:'Bearer '+c.key,...(body?{'Content-Type':'application/json','X-From':location.host}:{})},body})}catch{throw gdE('Mất mạng',{net:true})}
+  let j=null;try{j=await r.json()}catch{}
+  if(r.status===401)throw gdE('Mã bí mật trong app không khớp với máy chủ',{});
+  if(!j||(j.ok===undefined&&!j.conflict))throw gdE('Máy chủ Cloudflare chưa cập nhật bản có đồng bộ',{old:true});
+  if(r.status===409)return j;
+  if(!r.ok)throw gdE(j.error||('Lỗi máy chủ '+r.status),{});
+  return j;
+}
+async function wsSync(){
+  if(!wsOn())return;
+  if(WS.busy){WS.again=true;return}
+  clearTimeout(WS.t);WS.t=null;
+  if(!navigator.onLine){wsSet('wait');return}
+  WS.busy=true;WS.again=false;WS.first=0;
+  const dirty=WS.dirty;WS.dirty=false;
+  let pushed=true;
+  try{
+    wsSet('busy');
+    const j=await wsApi('GET');
+    const first=LS.get('syncVer',-1)<0;
+    let ver=j.ver;
+    if(j.data&&j.ver!==LS.get('syncVer',-1)){
+      const n=await gdMerge(j.data);
+      if(n&&!first)toast('Đã cập nhật thay đổi từ máy khác');
+      wsMissing();
+    }
+    if(!j.data||dirty||first){
+      pushed=false;
+      for(let k=0;k<3&&!pushed;k++){
+        const r=await wsApi('PUT',JSON.stringify(gdPayload()),ver);
+        if(r.conflict){ver=r.ver;if(r.data){await gdMerge(r.data);wsMissing()}continue}
+        ver=r.ver;pushed=true;
+      }
+    }
+    LS.set('syncVer',ver);
+    if(!pushed)WS.dirty=true;
+    LS.set('syncLast',Date.now());wsSet('ok');
+  }catch(e){
+    WS.dirty=WS.dirty||dirty;
+    if(e.old)wsSet('old');
+    else if(e.net||!navigator.onLine)wsSet('wait');
+    else{wsSet('err',e.message);WS.t=setTimeout(wsSync,60000)}
+  }finally{
+    WS.busy=false;
+    if(WS.again||(WS.dirty&&WS.state==='ok'))wsSchedule();
+  }
+}
+function wsMark(){if(!wsOn())return;WS.dirty=true;wsSchedule();if(WS.state!=='busy')wsPaint()}
+function wsSchedule(){if(!wsOn())return;if(!WS.first)WS.first=Date.now();clearTimeout(WS.t);WS.t=setTimeout(wsSync,Math.max(0,Math.min(8000,WS.first+60000-Date.now())))}
+function wsSet(s,msg=''){WS.state=s;WS.msg=msg;wsPaint()}
+function wsLabel(){
+  if(!wsCfg())return['Chưa bật đồng bộ giữa các máy. Bấm để cài đặt.','Chưa đồng bộ'];
+  if(!wsOn())return['Đồng bộ đang tắt trên máy này.','Đồng bộ tắt'];
+  const last=LS.get('syncLast',0);
+  switch(WS.state){
+    case'busy':return['Đang đồng bộ kịch bản…','Đang đồng bộ…'];
+    case'wait':return['Đang mất mạng: thay đổi vẫn nằm an toàn trên máy này và tự đồng bộ khi có mạng.','Chờ mạng'];
+    case'err':return['Chưa đồng bộ được: '+WS.msg+'. App sẽ tự thử lại.','Lỗi đồng bộ'];
+    case'old':return['Máy chủ Cloudflare đang chạy code cũ, cần dán code mới (worker/socue-share.js) để bật đồng bộ.','Cần cập nhật máy chủ'];
+  }
+  if(WS.dirty)return['Có thay đổi, sẽ tự đồng bộ sau vài giây.','Chờ đồng bộ…'];
+  return[last?'Kịch bản đã đồng bộ lúc '+gdWhen(last)+'.':'Đã bật đồng bộ.',last?'Đã đồng bộ '+gdWhen(last).split(' ')[0]:'Đồng bộ'];
+}
+function wsPaint(){
+  const c=$('#syncChip'),[long,short]=wsLabel();
+  c.dataset.s=!wsCfg()?'off':(WS.state==='ok'&&WS.dirty?'':(WS.state==='old'?'err':WS.state));
+  $('#syncChipT').textContent=short;c.title=long;c.setAttribute('aria-label','Đồng bộ: '+long);
+  if($('#syncDlg').open)wsDlgPaint();
+}
+const wsCode=()=>{const c=wsCfg();return c?'SOCUE1.'+btoa(unescape(encodeURIComponent(JSON.stringify({u:c.url,k:c.key})))).replace(/=+$/,''):''};
+function wsDlgPaint(){
+  const has=!!wsCfg();
+  $('#syncJoin').hidden=has;$('#syncHave').hidden=!has;
+  $('#syncSt').textContent=wsLabel()[0];
+}
+async function wsMissing(){
+  try{const have=new Set(await DB.keysA());const miss=[...gdKeys()].filter(k=>!have.has(k)).length;
+    if(miss&&!WS.missShown){WS.missShown=true;toast(`Máy này thiếu ${miss} file nhạc của kịch bản`,{label:'Lấy nhạc',fn:()=>gdOpen()})}}catch{}
+}
+$('#syncChip').onclick=()=>{$('#syncMsg').textContent='';$('#syncCode').value='';$('#syncDlg').showModal();wsDlgPaint()};
+$('#syncNow').onclick=async()=>{$('#syncMsg').textContent='';WS.dirty=true;await wsSync();$('#syncMsg').textContent=WS.state==='ok'?'Đã đồng bộ xong.':wsLabel()[0]};
+$('#syncCopy').onclick=async()=>{try{await navigator.clipboard.writeText(wsCode());$('#syncMsg').textContent='Đã chép mã kết nối. Gửi sang máy kia (ví dụ Zalo cho chính mình) rồi dán vào ô Mã kết nối trên máy đó.'}catch{$('#syncMsg').textContent=wsCode()}};
+$('#syncMusic').onclick=()=>{$('#syncDlg').close();gdOpen()};
+$('#syncJoinBtn').onclick=async()=>{
+  const m=$('#syncMsg'),v=$('#syncCode').value.trim();let o;
+  try{if(!v.startsWith('SOCUE1.'))throw 0;o=JSON.parse(decodeURIComponent(escape(atob(v.slice(7)))));if(!/^https:\/\//.test(o.u)||String(o.k||'').length<16)throw 0}catch{m.textContent='Mã kết nối không đúng. Trên máy đang dùng: bấm nút Đồng bộ trên cùng → Chép mã kết nối.';return}
+  LS.set('shareUrl',o.u.replace(/\/+$/,''));LS.set('shareKey',o.k);LS.set('syncOn',true);LS.set('syncVer',-1);WS.missShown=false;
+  m.textContent='Đang lấy kịch bản từ máy chủ…';wsPaint();
+  await wsSync();
+  m.textContent=WS.state==='ok'?'Đã kết nối. Kịch bản đã về máy này; nếu thiếu nhạc, bấm Sao lưu nhạc → Lấy nhạc còn thiếu.':wsLabel()[0];
+};
+addEventListener('online',()=>{if(wsOn())wsSchedule()});
+addEventListener('offline',()=>{if(wsOn()&&!WS.busy)wsSet('wait')});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wsOn()&&!WS.busy&&Date.now()-LS.get('syncLast',0)>60000)wsSync()});
+setInterval(()=>{if(wsOn()&&!document.hidden&&!WS.busy)wsSync()},120000);
+$('#liveTog').addEventListener('change',e=>{if(wsOn()&&WS.dirty)wsSync()});
+
+/* ---------- sao lưu nhạc: nhắc khi có nhạc chưa sao lưu ---------- */
+const BK_NAG=7*864e5;
+function mbMark(keys){const s=new Set(LS.get('bkKeys',[]));for(const k of keys)s.add(k);LS.set('bkKeys',[...s]);LS.set('bkAt',Date.now())}
+async function mbStat(){
+  const have=new Set(await DB.keysA().catch(()=>[])),done=new Set(LS.get('bkKeys',[])),keys=[...gdKeys()];
+  return{total:keys.filter(k=>have.has(k)).length,unsaved:keys.filter(k=>have.has(k)&&!done.has(k)).length,miss:keys.filter(k=>!have.has(k)).length};
+}
+async function mbPaint(){
+  const s=await mbStat(),at=LS.get('bkAt',0);
+  $('#mbSt').innerHTML=`<b>${s.total} file nhạc trên máy này</b><span>${!s.total?'Chưa có file nhạc nào trên máy này':s.unsaved?s.unsaved+' bài chưa sao lưu':'Đã sao lưu hết'}${at?' · lần gần nhất lúc '+esc(gdWhen(at)):''}</span>`+(s.miss?`<span style="color:var(--red)">Máy này thiếu ${s.miss} file nhạc của kịch bản</span>`:'');
+}
+async function mbCheck(){
+  const s=await mbStat();if(!s.unsaved)return;
+  if(Date.now()-Math.max(LS.get('bkAt',0),LS.get('bkNag',0))<BK_NAG)return;
+  LS.set('bkNag',Date.now());
+  toast(`${s.unsaved} bài nhạc chưa sao lưu`,{label:'Sao lưu',fn:()=>gdOpen()});
+}
+function gdStart(){wsPaint();if(gdOn())gdLoad().catch(()=>{});wsSync();setTimeout(mbCheck,4000)}
 
 /* ---------- events: library drawer ---------- */
 function setLib(open){
