@@ -1858,7 +1858,8 @@ $('#bkIn').onchange=e=>{const f=e.target.files[0];if(f)restoreBackup(f).catch(()
 const GD_API='https://www.googleapis.com/drive/v3',GD_UP='https://www.googleapis.com/upload/drive/v3',GD_SCOPE='https://www.googleapis.com/auth/drive.file';
 const GD_DATA='so-cue-du-lieu.json',GD_KEEP=30;
 const GD={tok:null,exp:0,tc:null,tcId:'',cb:null,ids:null,amap:null,busy:false,again:false,dirty:false,t:null,first:0,state:'',msg:'',prog:'',authAt:0,authing:false};
-const gdCid=()=>LS.get('gdClient','');
+const GD_CID_DEFAULT='536087316787-j4qcr1lnal81bu01o3d32jr5nia8e97h.apps.googleusercontent.com'; /* dự án Google Cloud "So Cue", chỉ dùng được trên director.mcthienan.com */
+const gdCid=()=>LS.get('gdClient','')||GD_CID_DEFAULT;
 const gdOn=()=>!!(LS.get('gdOn',false)&&gdCid());
 const gdTokOk=(m=0)=>!!GD.tok&&Date.now()<GD.exp-m*1000;
 try{const s=JSON.parse(sessionStorage.getItem('socue.gdTok')||'null');if(s&&s.exp>Date.now()){GD.tok=s.t;GD.exp=s.exp}}catch{}
