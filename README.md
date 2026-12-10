@@ -4,7 +4,9 @@ Một trang HTML duy nhất (`index.html`), không cần cài đặt hay build.
 
 - Bảng 4 cột: Thời gian · Nội dung · Script MC (ẩn/hiện được) · Nhạc
 - Bấm tên bài để phát, bấm lần nữa để dừng (có fade khi dừng, phím Esc dừng mọi nhạc)
-- Thanh đang phát: kéo hoặc bấm để tua (rê chuột xem trước thời điểm), lùi/tới 10 giây, tạm dừng / phát tiếp; phím ← → tua 5 giây (Shift: 15 giây), phím P tạm dừng
+- Phát lần lượt: ô có từ 2 bài trở lên có nút "Phát lần lượt" để phát nối tiếp các bài (hợp làm nhạc chờ đón khách). Tuỳ chọn Lặp lại (hết danh sách quay lại bài đầu, bật sẵn), Trộn bài, Chuyển mượt (bài sau fade vào khi bài trước còn 3 giây). Nút ⏭ hoặc phím N chuyển bài tiếp; bấm một bài khác trong cùng ô để nhảy tới bài đó; bài "phát chồng" (hiệu ứng) vẫn phát đè lên mà không cắt danh sách
+- Đổi thứ tự nhạc: kéo tay nắm ⠿ bên trái mỗi bài (chuột hoặc cảm ứng), kéo được sang ô khác; hoặc chọn tay nắm rồi bấm phím ↑ ↓. Hoàn tác bằng Ctrl/⌘+Z
+- Thanh đang phát: kéo hoặc bấm để tua (rê chuột xem trước thời điểm), lùi/tới 10 giây, tạm dừng / phát tiếp; phím ← → tua 5 giây (Shift: 15 giây), phím P tạm dừng, phím N bài tiếp khi đang phát lần lượt
 - Thêm nhạc bằng file trong máy (lưu trong trình duyệt, chạy offline) hoặc link mp3 / Google Drive / Dropbox (cần mạng)
 - Sửa kịch bản: chèn dòng trên/dưới (Ctrl/⌘+Enter), nhân bản dòng, tiêu đề phân đoạn, thêm cột riêng (Ánh sáng, LED, Phụ trách…) và ẩn/hiện cột, hoàn tác (Ctrl/⌘+Z), xuất lại ra Excel
 - Nhập kịch bản từ Excel (tự nhận cột Start, End, Category, Activities, Script, Note); file có nhiều trang cùng chương trình (vd TIMELINE + SCRIPT MC) được gộp thành một bảng đầy đủ
