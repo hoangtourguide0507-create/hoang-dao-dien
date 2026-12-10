@@ -1,4 +1,4 @@
-// Sổ Cue · máy chủ link chia sẻ + đồng bộ kịch bản (Cloudflare Worker + KV) · phiên bản 4
+// Sổ Cue · máy chủ link chia sẻ + đồng bộ kịch bản (Cloudflare Worker + KV) · phiên bản 5
 // Cài đặt: xem hướng dẫn trong README.md, mục "Link chia sẻ cho khách".
 // Cần 2 cấu hình trong Cloudflare:
 //   - KV namespace gắn vào Worker với tên biến: SHARES
@@ -16,8 +16,12 @@
 // Dùng lại nhạc (từ phiên bản 4): khi tải một bài lên, app gửi kèm mã băm của bài (file gốc + cách cắt
 // + nén). Máy chủ ghi khoá h:<mã băm> trỏ tới bản đã lưu. Lần chia sẻ sau, bài nào không đổi thì app
 // chỉ nhờ máy chủ chép bản cũ sang link mới (POST /api/audio-copy), khỏi nén và tải lên lại.
+//
+// Cập nhật link (từ phiên bản 5): mỗi show giữ một link. App ghi đè trang lên chính mã link đó, nhạc của
+// bản mới nằm ở a:<mã link>:<bản>x<số thứ tự>; tải xong app gọi POST /api/share/<mã>/prune?keep=<bản>
+// để xoá nhạc của các bản trước.
 
-const VERSION = 4;
+const VERSION = 5;
 const SYNC_KEY = 'sync:v1';
 const MAX_BYTES = 24 * 1024 * 1024; // KV giới hạn 25 MiB mỗi mục
 
@@ -70,7 +74,8 @@ async function putPage(req, env, url, id) {
 async function remember(env, h, key, ttl) {
   const exp = Date.now() + ttl * 1000;
   const cur = await env.SHARES.getWithMetadata('h:' + h);
-  if (cur.value && cur.metadata && cur.metadata.exp >= exp) return;
+  const sameLink = cur.value && cur.value.split(':').slice(0, 2).join(':') === key.split(':').slice(0, 2).join(':');
+  if (cur.value && !sameLink && cur.metadata && cur.metadata.exp >= exp) return;
   await env.SHARES.put('h:' + h, key, { expirationTtl: ttl, metadata: { exp } });
 }
 
@@ -126,7 +131,7 @@ export default {
       return new Response(body, {
         headers: {
           'Content-Type': 'text/html; charset=utf-8',
-          'Cache-Control': 'private, max-age=300',
+          'Cache-Control': 'no-cache',
           'X-Robots-Tag': 'noindex, nofollow',
           'Referrer-Policy': 'no-referrer'
         }
@@ -245,6 +250,22 @@ export default {
     if (path === '/api/share' && req.method === 'POST') {
       if (!authed(req, env)) return json({ error: 'Sai mã bí mật' }, 401);
       return putPage(req, env, url, newId());
+    }
+
+    // App cập nhật link: xoá nhạc của các bản trước, chỉ giữ nhạc của bản keep
+    if (path.startsWith('/api/share/') && path.endsWith('/prune') && req.method === 'POST') {
+      if (!authed(req, env)) return json({ error: 'Sai mã bí mật' }, 401);
+      const id = cleanId(path.slice(11, -6)), keep = cleanId(url.searchParams.get('keep'));
+      if (!id || !keep) return json({ error: 'Thiếu mã' }, 400);
+      let cursor, n = 0;
+      do {
+        const r = await env.SHARES.list({ prefix: `a:${id}:`, cursor });
+        const old = r.keys.filter(k => !k.name.startsWith(`a:${id}:${keep}x`));
+        await Promise.all(old.map(k => env.SHARES.delete(k.name)));
+        n += old.length;
+        cursor = r.list_complete ? null : r.cursor;
+      } while (cursor);
+      return json({ ok: true, removed: n });
     }
 
     // App xoá một link (kèm toàn bộ nhạc của link đó)

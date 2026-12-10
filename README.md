@@ -39,6 +39,8 @@ Link gửi khách có thể mang tên miền riêng: điền ô **Mẫu link g�
 
 Từ đó: **Chia sẻ** → **Tạo link chia sẻ** → link được chép sẵn, dán vào Zalo gửi khách. Link tự hết hạn theo số ngày bạn chọn; xoá sớm trong **Cài đặt và quản lý link** (xoá cả nhạc của link đó).
 
+Mỗi show một link: sửa show xong, mở **Chia sẻ** → **Cập nhật link đã gửi**. Link giữ nguyên, nội dung được thay bằng bản mới, nhạc của bản trước bị xoá; khách chỉ cần mở lại link cũ (trang không lưu tạm nên luôn thấy bản mới nhất). Chỉ bài thêm mới hoặc sửa cắt/fade/âm lượng mới phải nén và tải lên lại. Hạn của link tính lại từ ngày cập nhật. Muốn đổi sang link khác (ví dụ link cũ lỡ gửi nhầm người), bấm **Tạo link mới**: link cũ bị xoá. Tính năng này cần máy chủ từ phiên bản 5; link tạo trước khi có tính năng này không gắn với show, hãy xoá tay trong **Cài đặt và quản lý link** nếu không dùng nữa.
+
 Mỗi bài nhạc được lưu riêng nên một link chứa được cả chương trình dài: giới hạn 24 MB tính cho **từng bài** (khoảng 25 phút nhạc nén). Gói miễn phí của Cloudflare KV có tổng 1 GB cho mọi link, thỉnh thoảng hãy xoá link cũ.
 
 Tốc độ tạo link:
@@ -47,7 +49,7 @@ Tốc độ tạo link:
 - Máy chủ từ phiên bản 4: bài nào không đổi so với lần chia sẻ trước (cùng file, cùng cách cắt) thì máy chủ tự chép bản cũ sang link mới, khỏi nén và tải lên lại. Sửa một bài rồi gửi lại link thì chỉ bài đó phải xử lý. Bản cũ chỉ dùng lại được khi link cũ chứa nó còn hạn và chưa bị xoá.
 
 ### Cập nhật máy chủ lên bản mới
-Khi code trong `worker/socue-share.js` thay đổi: Cloudflare → **Workers & Pages** → `socue-share` → **Edit code** → xoá hết → dán bản mới → **Deploy**. Không cần làm lại KV hay mã bí mật. Máy chủ bản cũ vẫn tạo được link, nhưng bản 1 chỉ chứa được tối đa 24 MB cho cả trang (gồm nhạc), và từ bản 4 trở đi mới dùng lại được các bài không đổi giữa các lần chia sẻ.
+Khi code trong `worker/socue-share.js` thay đổi: Cloudflare → **Workers & Pages** → `socue-share` → **Edit code** → xoá hết → dán bản mới → **Deploy**. Không cần làm lại KV hay mã bí mật. Máy chủ bản cũ vẫn tạo được link, nhưng bản 1 chỉ chứa được tối đa 24 MB cho cả trang (gồm nhạc), từ bản 4 trở đi mới dùng lại được các bài không đổi giữa các lần chia sẻ, từ bản 5 mới cập nhật được link đã gửi.
 
 ## Đồng bộ giữa các máy
 

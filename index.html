@@ -480,6 +480,7 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
   <h2>Chia sẻ cho khách xem và nghe thử</h2>
   <p class="sub">Tạo link gửi khách qua Zalo hoặc email: khách bấm là xem kịch bản và nghe các đoạn nhạc đã cắt, trên điện thoại hay máy tính đều được.</p>
   <div id="shOpts">
+    <p class="hint" id="shCur" hidden style="overflow-wrap:anywhere;margin:0 0 4px"></p>
     <label>Tiêu đề<input class="fld" id="shTitle" maxlength="120"></label>
     <label>Lời nhắn cho khách (không bắt buộc)<textarea class="fld" id="shNote" rows="3" placeholder="Ví dụ: Anh chị nghe thử và góp ý giúp em trước thứ Sáu nhé."></textarea></label>
     <label class="bopt"><input type="checkbox" id="shScript" checked><span>Kèm lời dẫn MC</span></label>
@@ -497,7 +498,7 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
     <div class="trb"><button type="button" class="btn pri" id="shCopy">Chép link</button><a class="btn" id="shOpen" target="_blank" rel="noopener">Mở thử</a><button type="button" class="lnk" id="shManage2">Quản lý các link</button></div>
   </div>
   <div id="shProg" hidden><div class="prog"><i id="shBar"></i></div><p class="hint" id="shTxt"></p></div>
-  <div class="drow"><button type="button" class="lnk sdel" id="shManage">Cài đặt và quản lý link</button><button type="button" class="btn" id="shCancel">Huỷ</button><button type="button" class="btn" id="shFile">Tải file về</button><button type="button" class="btn pri" id="shGo">Tạo link chia sẻ</button></div>
+  <div class="drow"><button type="button" class="lnk sdel" id="shManage">Cài đặt và quản lý link</button><button type="button" class="btn" id="shCancel">Huỷ</button><button type="button" class="btn" id="shFile">Tải file về</button><button type="button" class="btn" id="shRenew" hidden>Tạo link mới</button><button type="button" class="btn pri" id="shGo">Tạo link chia sẻ</button></div>
 </dialog>
 
 <dialog id="linkDlg">
@@ -1639,7 +1640,7 @@ function sem(n){let a=0;const q=[];return async fn=>{if(a<n)a++;else await new P
 async function hashOf(s){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(d).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('')}
 const toDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
 function viewerHTML(d){
-  const e=esc,today=new Date(),dt=String(today.getDate()).padStart(2,'0')+'/'+String(today.getMonth()+1).padStart(2,'0')+'/'+today.getFullYear();
+  const e=esc,today=new Date(),dt=String(today.getHours()).padStart(2,'0')+':'+String(today.getMinutes()).padStart(2,'0')+' ngày '+String(today.getDate()).padStart(2,'0')+'/'+String(today.getMonth()+1).padStart(2,'0')+'/'+today.getFullYear();
   const body=d.rows.map(r=>{
     if(r.sec)return `<h2 class="sec">${e(r.content)}</h2>`;
     const mus=r.tracks.map(t=>t.src?`<figure><figcaption>${e(t.name)}${t.dur?` <span>· ${fmt(t.dur)}</span>`:''}</figcaption><audio controls preload="none" src="${e(t.src)}"></audio></figure>`
@@ -1702,6 +1703,10 @@ $('#shZip').addEventListener('change',renderShareTracks);
 function openShare(){
   $('#shTitle').value=cur.title;$('#shNote').value=LS.get('shNote','');
   $('#shOpts').hidden=false;$('#shProg').hidden=true;$('#shBar').parentElement.hidden=false;$('#shBar').style.width='0';$('#shRes').hidden=true;$('#shGo').hidden=$('#shFile').hidden=false;$('#shCancel').textContent='Huỷ';
+  const sh=cur.share&&cur.share.url===linkCfg().url?cur.share:null,d=sh&&new Date(sh.at),p2=n=>String(n).padStart(2,'0');
+  $('#shCur').hidden=!sh;$('#shRenew').hidden=!sh;$('#shGo').textContent=sh?'Cập nhật link đã gửi':'Tạo link chia sẻ';
+  if(sh){$('#shCur').innerHTML=`Show này đã có link gửi khách, cập nhật lần cuối ${p2(d.getHours())}:${p2(d.getMinutes())} ${p2(d.getDate())}/${p2(d.getMonth()+1)}: <b>${esc(pubLink(sh.id,sh.raw))}</b><br>Bấm “Cập nhật link đã gửi” để thay nội dung: link giữ nguyên, bản trước bị xoá, khách mở lại là thấy bản mới.`;
+    if([...$('#shDays').options].some(o=>o.value==String(sh.days)))$('#shDays').value=String(sh.days)}
   renderShareTracks();$('#shareDlg').showModal();
 }
 $('#shareBtn').onclick=openShare;$('#shareBtn2').onclick=openShare;
@@ -1769,25 +1774,30 @@ function send(cfg,method,path,blob,headers,onp,J){return new Promise((res,rej)=>
   x.onerror=()=>{fin();rej(new Error('Không kết nối được máy chủ link. Kiểm tra mạng và địa chỉ máy chủ.'))};x.send(blob);
 })}
 const LIMIT=24*1024*1024;
-async function runShare(mode){
+/* mỗi show một link: lần đầu tạo link, các lần sau ghi đè nội dung lên chính link đó (máy chủ từ bản 5),
+   nhạc của bản trước bị xoá sau khi bản mới lên xong. fresh=true: tạo link mới và xoá link cũ của show. */
+async function runShare(mode,fresh){
   if(shareJob)return;
   const cfg=linkCfg();
   if(mode==='link'&&(!cfg.url||!cfg.key)){openLinkSetup('Cần cài đặt máy chủ link một lần trước khi tạo link.');return}
   const J={cancel:false,xhrs:new Set(),reused:0};J.stop=()=>{epClose();for(const x of [...J.xhrs])x.abort()};shareJob=J;
-  $('#shOpts').hidden=true;$('#shProg').hidden=false;$('#shRes').hidden=true;$('#shGo').hidden=$('#shFile').hidden=true;$('#shCancel').textContent='Dừng';
+  $('#shOpts').hidden=true;$('#shProg').hidden=false;$('#shRes').hidden=true;$('#shGo').hidden=$('#shFile').hidden=$('#shRenew').hidden=true;$('#shCancel').textContent='Dừng';
   const txt=m=>{$('#shTxt').textContent=m};
-  const days=+$('#shDays').value;let id=null,v=0;
+  const show=cur,old=show.share&&show.share.url===cfg.url?show.share:null;
+  const days=+$('#shDays').value,rev=Date.now().toString(36);let id=null,v=0,upd=false,newId=null;
   try{
     let io={put:b=>toDataURL(b)},v2=false;
     if(mode==='link'){
       txt('Đang kết nối máy chủ link…');
       try{const info=await api('/api/info');v=+info.v||0;v2=v>=2}catch(e){if(/mã|401/i.test(e.message))throw e}
       if(v2){
-        id=(await api('/api/new',{method:'POST'})).id;J.max=LIMIT;
-        io={put:async(b,j,onp)=>(await send(cfg,'PUT',`/api/audio/${id}/${j.n}?days=${days}`+(j.h?'&h='+j.h:''),b,{'Content-Type':b.type||'audio/mpeg'},onp,J)).url};
+        upd=!fresh&&!!old&&v>=5;
+        if(upd)id=old.id;else id=newId=(await api('/api/new',{method:'POST'})).id;
+        J.max=LIMIT;
+        io={put:async(b,j,onp)=>(await send(cfg,'PUT',`/api/audio/${id}/${rev}x${j.n}?days=${days}`+(j.h?'&h='+j.h:''),b,{'Content-Type':b.type||'audio/mpeg'},onp,J)).url};
         if(v>=4&&window.crypto&&crypto.subtle)io.reuse=async j=>{
           try{j.h=await hashOf(j.k);
-            const r=await fetch(`${cfg.url}/api/audio-copy/${id}/${j.n}?days=${days}&h=${j.h}`,{method:'POST',headers:{Authorization:'Bearer '+cfg.key}});
+            const r=await fetch(`${cfg.url}/api/audio-copy/${id}/${rev}x${j.n}?days=${days}&h=${j.h}`,{method:'POST',headers:{Authorization:'Bearer '+cfg.key}});
             const x=await r.json().catch(()=>({}));return r.ok&&x.ok?x:null}catch{return null}};
       }
     }
@@ -1801,18 +1811,24 @@ async function runShare(mode){
       const hd={'Content-Type':'text/html','X-Title':encodeURIComponent(title),'X-Bytes':String(bytes)};
       const onp=(l,t)=>{$('#shBar').style.width=(95+l/t*5)+'%';txt(`Đang tải trang lên ${gb(l)} / ${gb(t)}…`)};
       const r=v2?await send(cfg,'PUT',`/api/share/${id}?days=${days}`,blob,hd,onp,J):await send(cfg,'POST',`/api/share?days=${days}`,blob,hd,onp,J);
-      id=null;
+      newId=null;
+      if(upd)await api(`/api/share/${id}/prune?keep=${rev}`,{method:'POST'}).catch(()=>{});
+      else if(old)api('/api/share/'+old.id,{method:'DELETE'}).catch(()=>{});
+      show.share={id:r.id,url:cfg.url,raw:r.url,rev,days,at:Date.now()};show.updated=Date.now();DB.put(show).catch(()=>{});
       const link=pubLink(r.id,r.url);$('#shBar').parentElement.hidden=true;$('#shRes').hidden=false;$('#shLink').value=link;$('#shOpen').href=link;
-      const tip=!v2?' Máy chủ đang chạy bản cũ: cập nhật code mới để gửi được chương trình dài.':v<4?' Mẹo: cập nhật code máy chủ (worker/socue-share.js) để lần sau các bài không đổi được dùng lại, tạo link gần như tức thì.':'';
-      txt(`Đã tạo link (${gb(bytes)}), tự hết hạn sau ${days} ngày.${J.reused?` ${J.reused} bài không đổi được dùng lại từ lần trước.`:''}${note}${tip}`);
-      try{await navigator.clipboard.writeText(link);toast('Đã chép link, dán vào Zalo để gửi khách')}catch{}
+      const tip=!v2?' Máy chủ đang chạy bản cũ: cập nhật code mới để gửi được chương trình dài.':v<5?` Máy chủ chưa lên bản 5 nên ${old?'đã tạo link mới thay link cũ':'lần sau chưa cập nhật được link này'}: dán code máy chủ mới (worker/socue-share.js) để các lần sau giữ nguyên link và chỉ xử lý bài thay đổi.`:'';
+      const head=upd?`Đã cập nhật link đã gửi (${gb(bytes)}), khách mở lại link cũ là thấy bản mới. Link tự hết hạn sau ${days} ngày tính từ hôm nay.`:`Đã tạo link (${gb(bytes)}), tự hết hạn sau ${days} ngày.${old?' Link cũ của show đã được xoá.':''}`;
+      txt(`${head}${J.reused?` ${J.reused} bài không đổi được dùng lại.`:''}${note}${tip}`);
+      try{await navigator.clipboard.writeText(link);toast(upd?'Đã cập nhật, link giữ nguyên (đã chép)':'Đã chép link, dán vào Zalo để gửi khách')}catch{}
     }
   }catch(err){J.stop();txt(err&&err.message==='cancel'?'Đã dừng.':'Chưa xong: '+(err&&err.message||err))}
   epClose();
-  if(id)api('/api/share/'+id,{method:'DELETE'}).catch(()=>{});
+  if(newId)api('/api/share/'+newId,{method:'DELETE'}).catch(()=>{});
+  else if(upd&&shareJob===J&&old&&show.share===old)api(`/api/share/${id}/prune?keep=${old.rev||'x'}`,{method:'POST'}).catch(()=>{});
   $('#shCancel').textContent='Đóng';shareJob=null;
 }
 $('#shGo').onclick=()=>runShare('link');
+$('#shRenew').onclick=async()=>{if(await ask('Tạo link mới cho show này?','Link đã gửi khách sẽ bị xoá, khách cần nhận link mới.','Tạo link mới'))runShare('link',true)};
 $('#shFile').onclick=()=>runShare('file');
 $('#shCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#shLink').value);toast('Đã chép link')}catch{$('#shLink').select();toast('Bấm ⌘ + C để chép')}};
 /* link server settings & list */
@@ -1844,7 +1860,9 @@ $('#lkList').addEventListener('click',async e=>{
   const c=e.target.closest('[data-lcopy]');if(c){try{await navigator.clipboard.writeText(c.dataset.lcopy);toast('Đã chép link')}catch{}return}
   const d=e.target.closest('[data-ldel]');if(!d)return;
   if(!await ask('Xoá link này?','Khách sẽ không mở được link nữa. Không hoàn tác được.','Xoá link'))return;
-  try{await api('/api/share/'+d.dataset.ldel,{method:'DELETE'});toast('Đã xoá link');loadLinks()}catch(err){toast('Không xoá được: '+err.message)}
+  try{await api('/api/share/'+d.dataset.ldel,{method:'DELETE'});
+    for(const s of shows)if(s.share&&s.share.id===d.dataset.ldel){delete s.share;s.updated=Date.now();DB.put(s).catch(()=>{})}
+    toast('Đã xoá link');loadLinks()}catch(err){toast('Không xoá được: '+err.message)}
 });
 
 /* ---------- export to Excel ---------- */
