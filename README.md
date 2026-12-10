@@ -52,7 +52,7 @@ Trên Drive sẽ có:
 - `Sổ Cue/Lịch sử/`: bản cuối của mỗi ngày làm việc, giữ 30 bản gần nhất.
 - `Sổ Cue/Nhạc/`: mỗi file nhạc một lần, tên file là mã bài.
 
-App đã gắn sẵn Client ID của dự án Google Cloud **So Cue** (chạy trên `https://director.mcthienan.com`), nên chỉ cần: **Danh sách show → Google Drive → Kết nối Google Drive**. Dự án đang ở chế độ Testing: chỉ Gmail có trong danh sách **Test users** mới kết nối được (thêm người ở Google Auth Platform → Audience), và Google hỏi lại quyền khoảng mỗi 7 ngày.
+App đã gắn sẵn Client ID của dự án Google Cloud **So Cue** (chạy trên `https://director.mcthienan.com`), nên chỉ cần: **Danh sách show → Google Drive → Kết nối Google Drive**. Dự án đã ở chế độ chính thức (In production), mọi tài khoản Google đều kết nối được; chính sách bảo mật ở [`privacy.html`](privacy.html) (director.mcthienan.com/privacy.html).
 
 ### Tự tạo Client ID riêng (khi đổi tên miền hoặc dùng tài khoản Google Cloud khác)
 
