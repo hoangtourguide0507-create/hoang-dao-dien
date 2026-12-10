@@ -1,4 +1,4 @@
-// Sổ Cue · máy chủ link chia sẻ + đồng bộ kịch bản (Cloudflare Worker + KV) · phiên bản 3
+// Sổ Cue · máy chủ link chia sẻ + đồng bộ kịch bản (Cloudflare Worker + KV) · phiên bản 4
 // Cài đặt: xem hướng dẫn trong README.md, mục "Link chia sẻ cho khách".
 // Cần 2 cấu hình trong Cloudflare:
 //   - KV namespace gắn vào Worker với tên biến: SHARES
@@ -12,8 +12,12 @@
 // không gồm file nhạc) và cài đặt; metadata.ver tăng sau mỗi lần ghi. App gửi kèm số ver nó đang
 // có, máy chủ từ chối (409) nếu máy khác đã ghi trước, app gộp rồi gửi lại. Mỗi ngày giữ một
 // bản cũ ở sync:h:<ngày> trong 30 ngày.
+//
+// Dùng lại nhạc (từ phiên bản 4): khi tải một bài lên, app gửi kèm mã băm của bài (file gốc + cách cắt
+// + nén). Máy chủ ghi khoá h:<mã băm> trỏ tới bản đã lưu. Lần chia sẻ sau, bài nào không đổi thì app
+// chỉ nhờ máy chủ chép bản cũ sang link mới (POST /api/audio-copy), khỏi nén và tải lên lại.
 
-const VERSION = 3;
+const VERSION = 4;
 const SYNC_KEY = 'sync:v1';
 const MAX_BYTES = 24 * 1024 * 1024; // KV giới hạn 25 MiB mỗi mục
 
@@ -60,6 +64,14 @@ async function putPage(req, env, url, id) {
   const bytes = Math.max(len, +(req.headers.get('X-Bytes') || 0));
   await env.SHARES.put(id, req.body, { expirationTtl: days * 86400, metadata: { title, created: Date.now(), bytes, days } });
   return json({ ok: true, id, url: `${url.origin}/s/${id}`, days });
+}
+
+// Ghi nhớ bài có mã băm h đang nằm ở khoá key. Chỉ ghi đè khi bản mới còn hạn lâu hơn bản đang nhớ.
+async function remember(env, h, key, ttl) {
+  const exp = Date.now() + ttl * 1000;
+  const cur = await env.SHARES.getWithMetadata('h:' + h);
+  if (cur.value && cur.metadata && cur.metadata.exp >= exp) return;
+  await env.SHARES.put('h:' + h, key, { expirationTtl: ttl, metadata: { exp } });
 }
 
 async function deleteShare(env, id) {
@@ -141,7 +153,7 @@ export default {
       let cursor;
       do {
         const r = await env.SHARES.list({ cursor });
-        for (const k of r.keys) if (!k.name.startsWith('a:') && !k.name.startsWith('sync:')) out.push({ id: k.name, url: `${url.origin}/s/${k.name}`, expiration: k.expiration || null, ...(k.metadata || {}) });
+        for (const k of r.keys) if (!k.name.startsWith('a:') && !k.name.startsWith('h:') && !k.name.startsWith('sync:')) out.push({ id: k.name, url: `${url.origin}/s/${k.name}`, expiration: k.expiration || null, ...(k.metadata || {}) });
         cursor = r.list_complete ? null : r.cursor;
       } while (cursor);
       out.sort((a, b) => (b.created || 0) - (a.created || 0));
@@ -198,8 +210,29 @@ export default {
       if (!len) return json({ error: 'Thiếu nội dung' }, 400);
       if (len > MAX_BYTES) return json({ error: 'Bài nhạc quá lớn (tối đa 24 MB một bài). Hãy cắt ngắn hoặc bật nén nhạc.' }, 413);
       const type = (req.headers.get('Content-Type') || 'audio/mpeg').slice(0, 60);
-      await env.SHARES.put(`a:${id}:${n}`, req.body, { expirationTtl: daysOf(url) * 86400, metadata: { type } });
+      const ttl = daysOf(url) * 86400;
+      await env.SHARES.put(`a:${id}:${n}`, req.body, { expirationTtl: ttl, metadata: { type } });
+      const h = cleanId(url.searchParams.get('h'));
+      if (h) await remember(env, h, `a:${id}:${n}`, ttl);
       return json({ ok: true, url: `${url.origin}/a/${id}/${n}` });
+    }
+
+    // App nhờ chép một bài đã tải lên ở lần chia sẻ trước sang link mới (404 nếu không còn)
+    if (path.startsWith('/api/audio-copy/') && req.method === 'POST') {
+      if (!authed(req, env)) return json({ error: 'Sai mã bí mật' }, 401);
+      const [id, n] = path.slice(16).split('/').map(cleanId);
+      const h = cleanId(url.searchParams.get('h'));
+      if (!id || !n || !h) return json({ error: 'Thiếu mã' }, 400);
+      const src = await env.SHARES.get('h:' + h);
+      const old = src && await env.SHARES.getWithMetadata(src, { type: 'arrayBuffer' });
+      if (!old || !old.value) {
+        if (src) await env.SHARES.delete('h:' + h); // bản cũ đã bị xoá cùng link: quên đi để lần tải lên sau ghi nhớ lại
+        return json({ ok: false, miss: true }, 404);
+      }
+      const key = `a:${id}:${n}`, ttl = daysOf(url) * 86400;
+      if (src !== key) await env.SHARES.put(key, old.value, { expirationTtl: ttl, metadata: old.metadata || { type: 'audio/mpeg' } });
+      await remember(env, h, key, ttl);
+      return json({ ok: true, url: `${url.origin}/a/${id}/${n}`, bytes: old.value.byteLength });
     }
 
     // App tải trang nghe thử lên: PUT /api/share/<mã> (bản mới) hoặc POST /api/share (bản cũ)
