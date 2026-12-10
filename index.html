@@ -1875,7 +1875,7 @@ async function gdAuth(prompt=''){
       GD.tc=google.accounts.oauth2.initTokenClient({client_id:GD.tcId,scope:GD_SCOPE,callback:r=>GD.cb&&GD.cb(r),error_callback:e=>GD.cb&&GD.cb({error:(e&&e.type)||'error'})});
     }
     GD.authing=true;GD.authAt=Date.now();
-    const guard=setTimeout(()=>{if(GD.cb===done)done({error:'popup_closed'})},120000);
+    const guard=setTimeout(()=>{if(GD.cb===done)GD.authing=false},300000); /* chỉ mở khoá; vẫn nhận kết quả nếu người dùng xác nhận muộn, Google tự báo khi cửa sổ bị đóng */
     function done(r){
       clearTimeout(guard);GD.cb=null;GD.authing=false;
       if(r.error||!r.access_token){rej(new Error(GD_ERR[r.error]||('Google từ chối: '+(r.error_description||r.error))));return}
