@@ -58,7 +58,7 @@ Khi code trong `worker/socue-share.js` thay đổi: Cloudflare → **Workers & P
 Dùng chính máy chủ Cloudflare của mục "Link chia sẻ cho khách" (cần code `worker/socue-share.js` từ phiên bản 3 trở lên, xem "Cập nhật máy chủ lên bản mới"). Không cần cài thêm gì.
 
 - Show, kho nhạc (danh sách bài, đoạn cắt, album) và cài đặt được lưu ở khoá `sync:v1` trong KV, vài giây sau mỗi lần sửa. File nhạc không nằm ở đây.
-- Mỗi lần ghi kèm số phiên bản; máy nào ghi sau mà chưa có thay đổi của máy kia thì app tự gộp (show sửa sau thì giữ bản đó, show đã xoá ở máy này cũng xoá ở máy kia) rồi ghi lại.
+- Mỗi lần ghi kèm số phiên bản; máy nào ghi sau mà chưa có thay đổi của máy kia thì app tự gộp (show sửa sau thì giữ bản đó, show đã xoá ở máy này cũng xoá ở máy kia; trong kho nhạc, bài hoặc nhóm sửa sau thì giữ bản đó, bài, nhóm, album đã xoá ở máy này cũng xoá ở máy kia, bấm Hoàn tác thì bài về lại ở mọi máy) rồi ghi lại.
 - Mỗi ngày máy chủ giữ một bản cũ (`sync:h:<ngày>`) trong 30 ngày.
 - Thêm máy: trên máy đang dùng bấm nút đám mây → **Chép mã kết nối** → gửi sang máy kia → mở app trên máy đó → nút đám mây → dán mã → **Kết nối**. Mã chứa địa chỉ máy chủ và mã bí mật, đừng gửi cho người khác.
 - Gói miễn phí của Cloudflare KV cho 1.000 lần ghi mỗi ngày (dùng chung với link khách); app gộp các lần sửa liên tiếp, tối đa khoảng 1 lần ghi mỗi phút khi đang sửa.
