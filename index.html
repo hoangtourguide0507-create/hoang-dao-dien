@@ -85,7 +85,7 @@ body:not(.live) h1:hover,h1:focus{background:var(--soft)}
 .warn{color:var(--red)}
 .sdate{display:inline-flex;align-items:center;gap:6px;font-weight:500;color:var(--ink)}
 .sdate input{min-height:34px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);padding:0 8px;font:inherit;font-size:14px}
-body.live .sdate input{pointer-events:none;border-color:transparent;background:none;padding:0}
+body.live .sdate input{pointer-events:none;border-color:transparent;background:none;padding:0;color:inherit;opacity:1}
 </style>
 <section class="head">
   <h1 id="title" spellcheck="false"></h1>
@@ -304,7 +304,7 @@ td.m.drop{outline:2px dashed var(--red);outline-offset:-5px}
 .nb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nb span{position:absolute;font-size:9px;font-weight:700;top:50%;left:50%;transform:translate(-50%,-42%)}
 #nowPause svg{width:20px;height:20px;fill:currentColor;stroke:none}
-@media(max-width:600px){.now{flex-wrap:wrap;gap:8px 10px;padding-block:10px}.now .info{flex:1 1 calc(100% - 30px)}.nctl{flex:1}.nctl .nb{flex:1}.now .btn.stop{flex:1}}
+@media(max-width:600px){.top{position:static}body:has(.now:not([hidden])) .toast{bottom:150px}.now{flex-wrap:wrap;gap:8px 10px;padding-block:10px}.now .info{flex:1 1 calc(100% - 30px)}.nctl{flex:1}.nctl .nb{flex:1}.now .btn.stop{flex:1}}
 .pb i{display:block;height:100%;width:0;background:var(--red)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:calc(100vw - 32px);opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
@@ -725,8 +725,10 @@ function parseSheet(aoa){
 /* gộp nhiều trang cùng một chương trình (vd TIMELINE + SCRIPT MC) thành một bảng đầy đủ */
 const normT=s=>String(s||'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
 const fold=s=>String(s||'').normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+/* trang TIMELINE thường ghi "18:00 – 18:30", trang SCRIPT MC chỉ ghi "18:00": so theo giờ bắt đầu */
+const tStart=s=>String(s||'').split(' – ')[0].trim();
 function sameRow(a,b){
-  if(a.time!==b.time)return false;
+  if(a.time!==b.time&&!(a.time&&b.time&&tStart(a.time)===tStart(b.time)))return false;
   const x=normT((a.content||'').split('\n')[0]),y=normT((b.content||'').split('\n')[0]);
   if(!x||!y)return !x&&!y&&normT(a.script)===normT(b.script);
   return x===y||(a.time&&(x.includes(y)||y.includes(x)));
@@ -735,7 +737,7 @@ function unionLines(base,add){
   const out=base.slice();
   for(const l of add){
     const n=normT(l);if(!n)continue;
-    const i=out.findIndex(o=>{const m=normT(o);return m===n||(Math.min(m.length,n.length)>=6&&(m.startsWith(n)||n.startsWith(m)))});
+    const i=out.findIndex(o=>{const m=normT(o);return m===n||(Math.min(m.length,n.length)>=6&&(m.includes(n)||n.includes(m)))});
     if(i<0)out.push(l);else if(n.length>normT(out[i]).length)out[i]=l;
   }
   return out;
@@ -745,7 +747,8 @@ function mergeRow(a,b){
   const inC=t=>{const n=normT(t);return lines.some(l=>normT(l).includes(n))};
   const sc=[a.script,b.script].filter(t=>t&&!inC(t));
   const scr=sc.filter((t,i)=>!sc.some((u,j)=>j!==i&&normT(u).includes(normT(t))&&(normT(u)!==normT(t)||j<i)));
-  return{time:a.time||b.time,content:lines.join('\n'),script:scr.join('\n\n')};
+  const time=a.time&&b.time?(b.time.length>a.time.length?b.time:a.time):(a.time||b.time);
+  return{time,content:lines.join('\n'),script:scr.join('\n\n')};
 }
 function mergeSheets(list){
   const sc=r=>r.rows.filter(x=>x.script).length*1000+r.rows.length;
@@ -779,7 +782,7 @@ const pend=new Map();
 function save(){const s=cur;s.updated=Date.now();clearTimeout(pend.get(s));pend.set(s,setTimeout(()=>{pend.delete(s);DB.put(s).catch(()=>toast('Không lưu được vào trình duyệt'))},300))}
 function flushSave(){for(const [s,t] of pend){clearTimeout(t);DB.put(s).catch(()=>{})}pend.clear()}
 addEventListener('pagehide',flushSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave()});
-function saveLib(){clearTimeout(libT);libT=setTimeout(()=>DB.putLib(lib).catch(()=>toast('Không lưu được kho nhạc')),300)}
+function saveLib(){lib.up=Date.now();clearTimeout(libT);libT=setTimeout(()=>DB.putLib(lib).catch(()=>toast('Không lưu được kho nhạc')),300)}
 const findRow=id=>cur.rows.find(r=>r.id===id);
 const catTracks=id=>(lib.tracks[id]||=[]);
 const allCats=()=>[...CATS,...lib.cats.map(c=>({...c,custom:true,kw:[],tip:''}))];
@@ -837,7 +840,7 @@ ${visCols().map(c=>`<td class="xc" data-l="${esc(c.name)}"><div class="ed" conte
 }
 function render(){
   document.body.classList.toggle('live',live);
-  const ti=$('#title');ti.textContent=cur.title;ti.contentEditable=live?'false':CE;
+  const ti=$('#title');ti.textContent=cur.title;ti.contentEditable=live?'false':CE;$('#showDate').disabled=live;
   $('#thead').innerHTML=headHTML();
   $('#rows').innerHTML=cur.rows.map(rowHTML).join('');
   const empty=!cur.rows.length;
@@ -909,7 +912,7 @@ function openShows(){shFilter=null;$('#shQ').value='';renderShowList();$('#shows
 function switchShow(s){if(!s||s===cur)return;stop(0);cur=s;LS.set('cur',s.id);render()}
 function dupShow(s){
   const cp=JSON.parse(JSON.stringify(s));cp.id=uid();cp.created=cp.updated=Date.now();cp.title=(s.title||'Show')+' (bản sao)';
-  cp.date='';
+  cp.date='';delete cp.share; /* bản sao không được dùng chung link khách với show gốc */
   for(const r of cp.rows){r.id=uid();for(const t of r.tracks)t.id=uid()}
   shows.push(cp);DB.put(cp).catch(()=>{});return cp;
 }
@@ -1156,7 +1159,7 @@ function plPaint(){
 function progress(P){
   let c=0,d=P.t.dur||0;
   if(!P.a)return null;try{c=P.a.currentTime;if(isFinite(P.a.duration)&&P.a.duration>0)d=P.a.duration}catch{}
-  if(d&&!P.t.builtin&&Math.abs((P.t.dur||0)-d)>1){P.t.dur=d;save();saveLib()}
+  if(d&&!P.t.builtin&&Math.abs((P.t.dur||0)-d)>1){P.t.dur=d;if(libTrack(P.t.id)===P.t)saveLib();else save()}
   const s0=P.t.in||0,s1=P.t.out?(d?Math.min(P.t.out,d):P.t.out):d;
   let cc=Math.max(0,c-s0);const dd=Math.max(0,(s1||0)-s0);
   if(P.t.loop&&!P.noLoop&&dd)cc=cc%dd;
@@ -1260,14 +1263,18 @@ $('#addDlg').addEventListener('close',()=>{pickAdded=new Map();if(lp)lpStop()});
 
 /* ---------- removing from the library (undoable) ---------- */
 let libSel=null,libUndo=null;
+/* bài, nhóm, album đã xoá khỏi kho: ghi lại để khi đồng bộ máy khác cũng xoá, không bị trả về */
+function libKill(ids){const d=lib.del||={},now=Date.now();for(const id of ids)d[id]=now}
+/* hoàn tác xoá hoặc khôi phục: mốc "lấy lại" mới hơn mốc xoá thì bài sống lại ở mọi máy */
+function libRevive(ids){const r=lib.rev||={},now=Date.now();for(const id of ids)if(lib.del&&lib.del[id])r[id]=now}
 function removeLib(ids){
   const gone=new Set(ids);if(!gone.size)return;
-  libUndo=JSON.stringify({tracks:lib.tracks,alb:lib.alb});
+  libUndo=JSON.stringify({tracks:lib.tracks,alb:lib.alb,ids:[...gone]});libKill(gone);
   let n=0;
   for(const k in lib.tracks){const keep=[];for(const t of lib.tracks[k]){if(gone.has(t.id)){n++;if(playing&&playing.tid===t.id)stop(0);stopLayer(t.id,0);if(lp&&lp.t.id===t.id)lpStop()}else keep.push(t)}lib.tracks[k]=keep}
   for(const k in lib.alb)lib.alb[k]=lib.alb[k].filter(x=>!gone.has(x));
   saveLib();renderLib();paint();
-  toast(n===1?'Đã xoá 1 bài khỏi kho':'Đã xoá '+n+' bài khỏi kho',{label:'Hoàn tác',fn:()=>{if(!libUndo)return;const d=JSON.parse(libUndo);lib.tracks=d.tracks;lib.alb=d.alb;libUndo=null;saveLib();renderLib();paint();toast('Đã khôi phục')}});
+  toast(n===1?'Đã xoá 1 bài khỏi kho':'Đã xoá '+n+' bài khỏi kho',{label:'Hoàn tác',fn:()=>{if(!libUndo)return;const d=JSON.parse(libUndo);lib.tracks=d.tracks;lib.alb=d.alb;libRevive(d.ids||[]);libUndo=null;saveLib();renderLib();paint();toast('Đã khôi phục')}});
 }
 
 /* ---------- library preview (nghe thử) ---------- */
@@ -1539,8 +1546,8 @@ $('#setOk').onclick=()=>{
   if($('#sLoop').checked)t.loop=true;else delete t.loop;
   if($('#sOver').checked&&t.kind!=='yt')t.over=true;else delete t.over;
   const P=playing&&playing.t===t?playing:[...layers.values()].find(L=>L.t===t);
-  if(P){if(P.kind==='a'&&P.a){P.a.loop=!!t.loop;if(canVol){clearInterval(P.fi);P.a.volume=volOf(t)}}}
-  save();saveLib();$('#setDlg').close();render();
+  if(P){if(P.kind==='a'&&P.a){P.a.loop=!!t.loop&&!P.noLoop&&!t.in&&!t.out&&!t.endFade;if(canVol){clearInterval(P.fi);P.a.volume=volOf(t)}}}
+  if(libTrack(t.id)===t)saveLib();else save();$('#setDlg').close();render();
 };
 $('#setDlg').addEventListener('close',()=>{pvStop();drag=null;ed=null});
 $('#sName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#setOk').click()});
@@ -1588,7 +1595,7 @@ $('#impOk').onclick=async()=>{
 /* ---------- events: sheet ---------- */
 const rowsEl=$('#rows');
 rowsEl.addEventListener('input',e=>{const ed=e.target.closest('.ed');if(!ed)return;const r=findRow(ed.closest('tr').dataset.id);if(!r)return;const v=ed.innerText.replace(/\n$/,'');if(ed.dataset.x){(r.x||={})[ed.dataset.x]=v}else r[ed.dataset.f]=v;save()});
-rowsEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){const tr=e.target.closest('tr');if(!tr)return;e.preventDefault();insertRow(tr.dataset.id,1)}});
+rowsEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&!live){const tr=e.target.closest('tr');if(!tr)return;e.preventDefault();insertRow(tr.dataset.id,1)}});
 document.addEventListener('paste',e=>{const ed=e.target.closest&&e.target.closest('.ed,h1');if(!ed||CE==='plaintext-only')return;e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))});
 rowsEl.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -1693,7 +1700,7 @@ function undo(){
   save();render();toast('Đã hoàn tác: '+u.label);
 }
 function insertRow(rid,dir,type){
-  const i=cur.rows.findIndex(r=>r.id===rid);if(i<0)return;
+  if(live)return;const i=cur.rows.findIndex(r=>r.id===rid);if(i<0)return;
   snap(type==='sec'?'thêm phân đoạn':'chèn dòng');
   const r=newRow();if(type==='sec')r.type='sec';
   cur.rows.splice(dir>0?i+1:i,0,r);save();render();
@@ -2120,7 +2127,8 @@ async function restoreBackup(file){
   for(const a of L.albs||[])if(!lib.albs.some(x=>x.id===a.id))lib.albs.push(a);
   for(const k in L.tracks||{}){const dst=catTracks(k);for(const t of L.tracks[k])if(!dst.some(x=>x.id===t.id))dst.push(t)}
   for(const k in L.alb||{}){const it=albItems(k);for(const id of L.alb[k])it.includes(id)||it.push(id)}
-  await DB.putLib(lib).catch(()=>{});
+  libRevive([...(L.cats||[]),...(L.albs||[]),...Object.values(L.tracks||{}).flat()].map(x=>x&&x.id).concat(Object.keys(L.tracks||{})));
+  lib.up=Date.now();await DB.putLib(lib).catch(()=>{});
   try{for(const k in man.settings||{})if(k!=='socue.cur'&&localStorage.getItem(k)==null)localStorage.setItem(k,man.settings[k])}catch{}
   shows.sort((a,b)=>(a.created||0)-(b.created||0));
   if(!shows.includes(cur))cur=shows[shows.length-1]||newShow('Show mới',[]);
@@ -2226,11 +2234,7 @@ async function gdMerge(R){
   }
   for(const s of shows.filter(dead)){shows=shows.filter(x=>x!==s);await DBraw.del(s.id).catch(()=>{});n++;if(s===cur)ui=true}
   if(n){const ids=new Set(R.shows.map(s=>s&&s.id));for(const s of shows.filter(s=>!s.rows.length&&s.title==='Show mới'&&!ids.has(s.id))){shows=shows.filter(x=>x!==s);await DBraw.del(s.id).catch(()=>{});if(s===cur)ui=true}}
-  const L=R.lib||{};let ln=0;
-  for(const c of L.cats||[])if(!lib.cats.some(x=>x.id===c.id)){lib.cats.push(c);ln++}
-  for(const a of L.albs||[])if(!lib.albs.some(x=>x.id===a.id)){lib.albs.push(a);ln++}
-  for(const k in L.tracks||{}){const dst=catTracks(k);for(const t of L.tracks[k])if(!dst.some(x=>x.id===t.id)){dst.push(t);ln++}}
-  for(const k in L.alb||{}){const it=albItems(k);for(const id of L.alb[k])if(!it.includes(id)){it.push(id);ln++}}
+  const ln=libMerge(R.lib);
   if(ln)await DBraw.putLib(lib).catch(()=>{});
   try{for(const k in R.settings||{})if(k.startsWith('socue.')&&!GD_SKIP.test(k)&&localStorage.getItem(k)==null)localStorage.setItem(k,R.settings[k])}catch{}
   shows.sort((a,b)=>(a.created||0)-(b.created||0));
@@ -2238,6 +2242,29 @@ async function gdMerge(R){
   LS.set('cur',cur.id);
   if(n||ln){if(ui&&!playing&&!layers.size)render();else{renderShows();renderLib()}if($('#showsDlg').open)renderShowList()}
   return n+ln;
+}
+/* gộp kho nhạc từ máy khác: bên sửa sau thắng với bài, nhóm, album có ở cả hai bên; bài mới chỉ có ở một bên thì giữ;
+   bài, nhóm, album đã xoá ở bất kỳ máy nào (lib.del) thì xoá luôn ở máy này */
+function libMerge(L){
+  if(!L||typeof L!=='object')return 0;
+  const before=JSON.stringify(lib),lim=Date.now()-180*864e5,del={},rev={};
+  const mx=(o,list)=>{for(const src of list)for(const k in src)if(src[k]>=lim&&!(o[k]>=src[k]))o[k]=src[k]};
+  mx(del,[lib.del||{},L.del||{}]);mx(rev,[lib.rev||{},L.rev||{}]);
+  const dead=id=>!!del[id]&&!(rev[id]>del[id]);
+  const R={tracks:L.tracks||{},cats:L.cats||[],alb:L.alb||{},albs:L.albs||[]};
+  const rNew=(L.up||0)>(lib.up||0),N=rNew?R:lib,O=rNew?lib:R;
+  const uni=(a,b)=>{const out=[],seen=new Set();for(const x of [...a,...b])if(x&&x.id&&!seen.has(x.id)&&!dead(x.id)){seen.add(x.id);out.push(x)}return out};
+  const nIds=new Set();for(const k in N.tracks)for(const t of N.tracks[k]||[])if(t)nIds.add(t.id);
+  const tracks={},seen=new Set();
+  for(const S of [N,O])for(const k in S.tracks){if(dead(k))continue;for(const t of S.tracks[k]||[])if(t&&t.id&&!dead(t.id)&&!seen.has(t.id)){seen.add(t.id);(tracks[k]||=[]).push(t)}}
+  const alb={};
+  for(const k of new Set([...Object.keys(N.alb),...Object.keys(O.alb)])){
+    if(dead(k))continue;const base=N.alb[k],list=base?base.slice():[];
+    for(const id of O.alb[k]||[])if(!list.includes(id)&&(!base||!nIds.has(id)))list.push(id);
+    alb[k]=list.filter(id=>!dead(id));
+  }
+  Object.assign(lib,{cats:uni(N.cats,O.cats),albs:uni(N.albs,O.albs),tracks,alb,del,rev,up:Math.max(lib.up||0,L.up||0)});
+  return JSON.stringify(lib)===before?0:1;
 }
 function gdKeys(){const k=new Set();for(const s of shows)for(const r of s.rows)for(const t of r.tracks)if(t.key)k.add(t.key);for(const c in lib.tracks)for(const t of lib.tracks[c])if(t.key)k.add(t.key);return k}
 async function gdAmap(ids,fresh){
@@ -2538,7 +2565,7 @@ $('#libList').addEventListener('click',async e=>{
   if('bulkfiles' in b.dataset){$('#bulkIn').value='';$('#bulkIn').click();return}
   if('newalb' in b.dataset){catMode='alb';$('#catH').textContent='Album mới';$('#catSub').textContent='Ví dụ: Nhạc tất niên, Nhạc cưới miền Tây, Nhạc khách sạn 5 sao.';$('#catNameL').textContent='Tên album';$('#catName').value='';$('#catDesc').value='';$('#catDlg').showModal();return}
   if(b.dataset.arm){const[a,tid]=b.dataset.arm.split('|');const it=albItems(a),i=it.indexOf(tid);if(i>=0)it.splice(i,1);saveLib();renderLib();paint();return}
-  if(b.dataset.delalb){const a=lib.albs.find(x=>x.id===b.dataset.delalb);if(!a)return;if(!await ask('Xoá album “'+a.name+'”?','Chỉ xoá album, các bài vẫn còn trong kho.','Xoá album'))return;lib.albs=lib.albs.filter(x=>x!==a);delete lib.alb[a.id];saveLib();renderLib();paint();return}
+  if(b.dataset.delalb){const a=lib.albs.find(x=>x.id===b.dataset.delalb);if(!a)return;if(!await ask('Xoá album “'+a.name+'”?','Chỉ xoá album, các bài vẫn còn trong kho.','Xoá album'))return;lib.albs=lib.albs.filter(x=>x!==a);delete lib.alb[a.id];libKill([a.id]);saveLib();renderLib();paint();return}
   if(b.dataset.kw){try{await navigator.clipboard.writeText(b.dataset.kw);toast('Đã chép “'+b.dataset.kw+'”, dán vào ô tìm kiếm của trang nhạc')}catch{toast('Từ khoá: '+b.dataset.kw)}return}
   if(b.dataset.addcat){openAdd({cat:b.dataset.addcat});return}
   if('newcat' in b.dataset){catMode='cat';$('#catH').textContent='Nhóm nhạc mới';$('#catSub').textContent='Ví dụ: Nhạc chủ đề của khách hàng, Nhạc Tết, Nhạc tiệc tất niên.';$('#catNameL').textContent='Tên nhóm';$('#catName').value='';$('#catDesc').value='';$('#catDlg').showModal();return}
@@ -2553,7 +2580,7 @@ $('#libList').addEventListener('click',async e=>{
     if(!await ask('Xoá nhóm “'+c.name+'”?','Bài trong nhóm bị gỡ khỏi kho; các dòng trong show đã gắn vẫn giữ nguyên.','Xoá nhóm'))return;
     const keys=catTracks(c.id).map(t=>t.key),gone=new Set(catTracks(c.id).map(t=>t.id));catTracks(c.id).forEach(t=>stopLayer(t.id,0));if(lp&&gone.has(lp.t.id))lpStop();
     for(const k in lib.alb)lib.alb[k]=lib.alb[k].filter(x=>!gone.has(x));
-    lib.cats=lib.cats.filter(x=>x!==c);delete lib.tracks[c.id];gc(keys);saveLib();renderLib();paint();
+    lib.cats=lib.cats.filter(x=>x!==c);delete lib.tracks[c.id];libKill([c.id,...gone]);gc(keys);saveLib();renderLib();paint();
   }
 });
 $('#libList').addEventListener('dragover',e=>{const d=e.target.closest('details.cat');if(!d||live)return;e.preventDefault()});
@@ -2591,7 +2618,7 @@ $('#shNew').onclick=()=>{$('#showsDlg').close();$('#newShow').click()};
 $('#shImp').onclick=()=>{$('#showsDlg').close();pickExcel()};
 $('#showDate').addEventListener('change',e=>{cur.date=e.target.value||'';save();renderShows()});
 document.addEventListener('keydown',e=>{if((e.key==='l'||e.key==='L')&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!document.querySelector('dialog[open]')&&!(document.activeElement&&(document.activeElement.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))){e.preventDefault();openShows()}});
-$('#newShow').onclick=()=>{stop(0);cur=newShow('Show mới',[newRow()]);shows.push(cur);LS.set('cur',cur.id);save();render();const t=$('#title');t.focus();getSelection().selectAllChildren(t)};
+$('#newShow').onclick=()=>{stop(0);const old=cur;cur=newShow('Show mới',[newRow()]);shows.push(cur);if(old&&!old.rows.length&&old.title==='Show mới'){shows=shows.filter(x=>x!==old);DB.del(old.id).catch(()=>{})}LS.set('cur',cur.id);save();render();const t=$('#title');t.focus();getSelection().selectAllChildren(t)};
 $('#delShow').onclick=()=>delShow(cur);
 const pickExcel=()=>{$('#xlsIn').value='';$('#xlsIn').click()};
 $('#importBtn').onclick=pickExcel;
@@ -2676,12 +2703,14 @@ applyTheme(LS.get('theme','light'));
   try{idb=await openDB()}catch{idb=null}
   $('#warn').hidden=!!idb;
   try{navigator.storage?.persist?.()}catch{}
-  try{shows=await DB.all()}catch{shows=[]}
-  try{const l=await DB.getLib();if(l)lib={id:'lib',tracks:l.tracks||{},cats:l.cats||[],alb:l.alb||{},albs:l.albs||[]}}catch{}
+  let loaded=!!idb;
+  try{shows=await DB.all()}catch{shows=[];loaded=false}
+  try{const l=await DB.getLib();if(l)lib={id:'lib',tracks:l.tracks||{},cats:l.cats||[],alb:l.alb||{},albs:l.albs||[],del:l.del||{},rev:l.rev||{},up:l.up||0}}catch{loaded=false}
   {let changed=false;for(const sh of shows)for(const r of sh.rows){const n=r.tracks.length;r.tracks=r.tracks.filter(t=>t.kind!=='gen');if(r.tracks.length!==n){changed=true;DB.put(sh).catch(()=>{})}}
    for(const k in lib.alb){const n=lib.alb[k].length;lib.alb[k]=lib.alb[k].filter(x=>!String(x).startsWith('gen-'));if(n!==lib.alb[k].length)changed=true}
    if(changed)DB.putLib(lib).catch(()=>{})}
-  try{gc(await DB.keysA())}catch{}
+  /* chỉ dọn file nhạc không dùng khi đã đọc đủ show và kho; đọc lỗi mà dọn thì mất nhạc thật */
+  if(loaded)try{gc(await DB.keysA())}catch{}
   shows.sort((a,b)=>(a.created||0)-(b.created||0));
   const last=LS.get('cur',null);
   cur=shows.find(s=>s.id===last)||shows[shows.length-1];
