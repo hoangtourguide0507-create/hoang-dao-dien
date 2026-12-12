@@ -1,4 +1,4 @@
-# Sổ Cue · bảng chạy nhạc cho đạo diễn sự kiện
+# Hoàng Đạo Diễn · bảng chạy nhạc cho đạo diễn sự kiện
 
 Một trang HTML duy nhất (`index.html`), không cần cài đặt hay build.
 
@@ -67,15 +67,15 @@ Dùng chính máy chủ Cloudflare của mục "Link chia sẻ cho khách" (cầ
 
 Danh sách show → **Sao lưu nhạc**. Lần đầu bấm **Kết nối Google Drive** (chọn tài khoản, cho phép), sau đó mỗi lần bấm **Lưu nhạc mới lên Drive** chỉ tải những bài chưa có. Máy mới bấm **Lấy nhạc còn thiếu từ Drive**. Google cần xác nhận lại khi đã quá khoảng 1 giờ kể từ lần trước; vì chỉ chạy khi bạn bấm nên cửa sổ Google chỉ hiện lúc đó. App nhắc khi có nhạc chưa sao lưu quá 7 ngày.
 
-App chỉ xin quyền `drive.file`: chỉ thấy và sửa các file do chính Sổ Cue tạo (thư mục `Sổ Cue`, nhạc trong `Sổ Cue/Nhạc`). App đã gắn sẵn Client ID của dự án Google Cloud **So Cue** (ở chế độ chính thức, chạy trên `https://director.mcthienan.com`); chính sách bảo mật ở [`privacy.html`](privacy.html).
+App chỉ xin quyền `drive.file`: chỉ thấy và sửa các file do chính Hoàng Đạo Diễn tạo (thư mục `Sổ Cue`, nhạc trong `Sổ Cue/Nhạc`; thư mục trên Drive giữ tên cũ từ khi app còn tên Sổ Cue để không mất dữ liệu đã lưu). App đã gắn sẵn Client ID của dự án Google Cloud **So Cue** (ở chế độ chính thức, chạy trên `https://director.mcthienan.com`); chính sách bảo mật ở [`privacy.html`](privacy.html).
 
 ### Tự tạo Client ID riêng (khi đổi tên miền hoặc dùng tài khoản Google Cloud khác)
 
 1. Vào **console.cloud.google.com**, đăng nhập Gmail sẽ dùng để lưu → chọn dự án ở góc trên → **New project** → đặt tên `So Cue` → Create.
 2. Ô tìm kiếm trên cùng gõ **Google Drive API** → mở → **Enable**.
-3. Menu → **Google Auth Platform** (hoặc **APIs & Services → OAuth consent screen**) → **Get started**: App name `Sổ Cue`, chọn email hỗ trợ → Audience: **External** → điền email liên hệ → đồng ý → Create.
+3. Menu → **Google Auth Platform** (hoặc **APIs & Services → OAuth consent screen**) → **Get started**: App name `Hoàng Đạo Diễn`, chọn email hỗ trợ → Audience: **External** → điền email liên hệ → đồng ý → Create.
 4. Mục **Audience**: bấm **Publish app** → Confirm (quyền `drive.file` không cần Google duyệt). Nếu muốn để chế độ Testing thì thêm Gmail của bạn vào **Test users**, nhưng Google sẽ hỏi lại quyền mỗi 7 ngày.
-5. Mục **Clients** → **Create client** → Application type: **Web application** → tên `Sổ Cue web` → **Authorized JavaScript origins** → **Add URI** → `https://director.mcthienan.com` → Create.
+5. Mục **Clients** → **Create client** → Application type: **Web application** → tên `Hoàng Đạo Diễn web` → **Authorized JavaScript origins** → **Add URI** → `https://director.mcthienan.com` → Create.
 6. Chép **Client ID** (dạng `123…-abc….apps.googleusercontent.com`; không cần Client secret).
 7. Thay giá trị `GD_CID_DEFAULT` trong `index.html` bằng Client ID mới rồi đưa lên GitHub. Sau đó trong app: **Danh sách show** → **Sao lưu nhạc** → **Kết nối Google Drive**.
 
