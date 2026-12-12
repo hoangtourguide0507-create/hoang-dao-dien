@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sổ Cue</title>
-<meta name="claude:search" content="Sổ Cue là bảng chạy nhạc cho đạo diễn và MC sự kiện: mỗi dòng là một khoảnh khắc trong kịch bản, có thời gian, nội dung, lời dẫn MC và nút phát nhạc. Người dùng nhập kịch bản từ Excel, gắn file nhạc hoặc link, bấm để phát và bấm lần nữa để dừng. Có kho nhạc sân khấu chia theo tình huống (lãnh đạo lên sân khấu, mini game, trao giải, hồi hộp…) và nhóm hiệu ứng ngắn (trống dồn, chũm chọe, vỗ tay…) dùng file của chính người dùng. Giao diện như tờ run-of-show in sẵn, nút đang phát sáng đỏ như đèn ON AIR.">
+<title>Hoàng Đạo Diễn</title>
+<meta name="claude:search" content="Hoàng Đạo Diễn là bảng chạy nhạc cho đạo diễn và MC sự kiện: mỗi dòng là một khoảnh khắc trong kịch bản, có thời gian, nội dung, lời dẫn MC và nút phát nhạc. Người dùng nhập kịch bản từ Excel, gắn file nhạc hoặc link, bấm để phát và bấm lần nữa để dừng. Có kho nhạc sân khấu chia theo tình huống (lãnh đạo lên sân khấu, mini game, trao giải, hồi hộp…) và nhóm hiệu ứng ngắn (trống dồn, chũm chọe, vỗ tay…) dùng file của chính người dùng. Giao diện như tờ run-of-show in sẵn, nút đang phát sáng đỏ như đèn ON AIR.">
 <script>try{const m=JSON.parse(localStorage.getItem("socue.theme")||'"light"');if(m!=="auto")document.documentElement.dataset.theme=m}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -56,7 +56,7 @@ button,input,select{font:inherit;color:inherit}
 #libBtn[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
 <header class="top">
-  <span class="brand"><i></i>Sổ Cue</span>
+  <span class="brand"><i></i>Hoàng Đạo Diễn</span>
   <button class="btn" id="showsBtn" aria-haspopup="dialog" title="Danh sách show (phím L)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h9"/></svg><span id="showsCur"></span><span class="cnt" id="showsCnt"></span></button>
   <button class="btn edit-only" id="newShow">+ Show mới</button>
   <button class="btn edit-only" id="importBtn">Nhập Excel</button>
@@ -543,7 +543,7 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
   <h3 class="mbh">Google Drive</h3>
   <div id="gdSetup" hidden><label>Client ID của Google<input class="fld" id="gdCid" autocomplete="off" spellcheck="false"></label></div>
   <div class="gdst" id="gdSt" hidden></div>
-  <p class="hint" style="margin:2px 0 8px">Lưu vào thư mục <b>Sổ Cue</b> trên Drive của bạn. Máy mới bấm “Lấy nhạc còn thiếu” là có đủ nhạc. Sổ Cue chỉ thấy các file do chính nó tạo, xem <a href="privacy.html" target="_blank" rel="noopener">chính sách bảo mật</a>.</p>
+  <p class="hint" style="margin:2px 0 8px">Lưu vào thư mục <b>Sổ Cue</b> trên Drive của bạn. Máy mới bấm “Lấy nhạc còn thiếu” là có đủ nhạc. Hoàng Đạo Diễn chỉ thấy các file do chính nó tạo, xem <a href="privacy.html" target="_blank" rel="noopener">chính sách bảo mật</a>.</p>
   <div class="trb"><button type="button" class="btn pri" id="gdGo">Kết nối Google Drive</button><button type="button" class="btn" id="gdPull" hidden>Lấy nhạc còn thiếu từ Drive</button><button type="button" class="lnk" id="gdOff" hidden>Ngắt kết nối</button></div>
   <p class="hint" id="gdMsg" role="status"></p>
   <h3 class="mbh">File sao lưu</h3>
@@ -2094,7 +2094,7 @@ async function makeBackup(){
   const settings={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('socue.'))settings[k]=localStorage.getItem(k)}}catch{}
   const man=new TextEncoder().encode(JSON.stringify({v:1,created:Date.now(),from:location.host,shows,lib,settings,audio}));
   const blob=new Blob([BK_MAGIC+String(man.length).padStart(12,'0')+'\n',man,...parts],{type:'application/octet-stream'});
-  const fn='So Cue sao luu '+todayISO()+'.socue';
+  const fn='Hoang Dao Dien sao luu '+todayISO()+'.socue';
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),120000);
   mbMark(audio.map(x=>x.key));
   toast(`Đã tạo file sao lưu ${fn} (${gb(blob.size)}): ${shows.length} show, ${audio.length} file nhạc`);
@@ -2106,7 +2106,7 @@ async function readBackup(file){
   return{man:JSON.parse(await file.slice(h+13,h+13+n).text()),off:h+13+n};
 }
 async function restoreBackup(file){
-  let bk;try{bk=await readBackup(file)}catch{toast('File này không phải bản sao lưu của Sổ Cue');return}
+  let bk;try{bk=await readBackup(file)}catch{toast('File này không phải bản sao lưu của Hoàng Đạo Diễn');return}
   const man=bk.man,list=man.shows||[],aud=man.audio||[];
   const size=aud.reduce((a,x)=>a+x.size,0);
   if(!await ask(`Khôi phục ${list.length} show và ${aud.length} file nhạc (${gb(size)})?`,'Show, bài nhạc và cài đặt đã có trên máy này được giữ nguyên; chỉ thêm những gì còn thiếu.','Khôi phục'))return;
@@ -2151,7 +2151,7 @@ const gdCid=()=>LS.get('gdClient','')||GD_CID_DEFAULT;
 const gdOn=()=>!!(LS.get('gdOn',false)&&gdCid());
 const gdTokOk=(m=0)=>!!GD.tok&&Date.now()<GD.exp-m*1000;
 try{const s=JSON.parse(sessionStorage.getItem('socue.gdTok')||'null');if(s&&s.exp>Date.now()){GD.tok=s.t;GD.exp=s.exp}}catch{}
-const GD_ERR={popup_closed:'Bạn đã đóng cửa sổ đăng nhập Google',popup_failed_to_open:'Trình duyệt chặn cửa sổ đăng nhập Google. Hãy cho phép cửa sổ bật lên rồi thử lại',access_denied:'Bạn chưa cho phép Sổ Cue dùng Google Drive',invalid_client:'Client ID không đúng, hãy kiểm tra lại',idpiframe_initialization_failed:'Địa chỉ web này chưa được khai báo trong Client ID'};
+const GD_ERR={popup_closed:'Bạn đã đóng cửa sổ đăng nhập Google',popup_failed_to_open:'Trình duyệt chặn cửa sổ đăng nhập Google. Hãy cho phép cửa sổ bật lên rồi thử lại',access_denied:'Bạn chưa cho phép Hoàng Đạo Diễn dùng Google Drive',invalid_client:'Client ID không đúng, hãy kiểm tra lại',idpiframe_initialization_failed:'Địa chỉ web này chưa được khai báo trong Client ID'};
 let gisP;
 function gdLoad(){return gisP||=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=()=>{gisP=null;s.remove();rej(new Error('Không tải được phần đăng nhập Google, kiểm tra mạng'))};document.head.appendChild(s)})}
 /* phải gọi ngay trong lúc bấm (trình duyệt mới cho mở cửa sổ đăng nhập) */
@@ -2167,7 +2167,7 @@ async function gdAuth(prompt=''){
     function done(r){
       clearTimeout(guard);GD.cb=null;GD.authing=false;
       if(r.error||!r.access_token){rej(new Error(GD_ERR[r.error]||('Google từ chối: '+(r.error_description||r.error))));return}
-      if(!google.accounts.oauth2.hasGrantedAllScopes(r,GD_SCOPE)){rej(new Error('Hãy tích ô cho phép Sổ Cue lưu file vào Google Drive khi đăng nhập'));return}
+      if(!google.accounts.oauth2.hasGrantedAllScopes(r,GD_SCOPE)){rej(new Error('Hãy tích ô cho phép Hoàng Đạo Diễn lưu file vào Google Drive khi đăng nhập'));return}
       GD.tok=r.access_token;GD.exp=Date.now()+(+r.expires_in||3600)*1000;
       try{sessionStorage.setItem('socue.gdTok',JSON.stringify({t:GD.tok,exp:GD.exp}))}catch{}
       res();
@@ -2221,7 +2221,7 @@ function gdPayload(){
   return{app:'socue',v:1,saved:Date.now(),from:location.host,shows,lib,deleted:gdTombs(),settings};
 }
 async function gdMerge(R){
-  if(!R||R.app!=='socue'||!Array.isArray(R.shows))throw gdE('File trên Drive không đúng định dạng Sổ Cue',{});
+  if(!R||R.app!=='socue'||!Array.isArray(R.shows))throw gdE('File trên Drive không đúng định dạng Hoàng Đạo Diễn',{});
   flushSave();
   const del=gdTombs();for(const k in R.deleted||{})if(!(del[k]>=R.deleted[k]))del[k]=R.deleted[k];LS.set('gdDel',del);
   const dead=s=>del[s.id]&&del[s.id]>=(s.updated||s.created||0);

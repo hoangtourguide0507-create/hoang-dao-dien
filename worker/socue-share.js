@@ -1,4 +1,4 @@
-// Sổ Cue · máy chủ link chia sẻ + đồng bộ kịch bản (Cloudflare Worker + KV) · phiên bản 5
+// Hoàng Đạo Diễn · máy chủ link chia sẻ + đồng bộ kịch bản (Cloudflare Worker + KV) · phiên bản 5
 // Cài đặt: xem hướng dẫn trong README.md, mục "Link chia sẻ cho khách".
 // Cần 2 cấu hình trong Cloudflare:
 //   - KV namespace gắn vào Worker với tên biến: SHARES
@@ -276,6 +276,6 @@ export default {
       return json({ ok: true });
     }
 
-    return page('Sổ Cue', 'Máy chủ link chia sẻ đang chạy.', 200);
+    return page('Hoàng Đạo Diễn', 'Máy chủ link chia sẻ đang chạy.', 200);
   }
 };
